@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://dw3he7cq74j2c"]
+
+[ext_resource type="Script" uid="uid://dfcd41ysi0apm" path="res://Bases/base.gd" id="1_qoeok"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_qoeok"]
+size = Vector3(2, 0.5, 2)
+
+[node name="Base" type="Node3D" unique_id=1068889150]
+script = ExtResource("1_qoeok")
+
+[node name="PlaceHolder" type="MeshInstance3D" parent="." unique_id=2068161936]
+mesh = SubResource("BoxMesh_qoeok")
+
+[node name="InfoLabel" type="Label3D" parent="." unique_id=1187940205]
+transform = Transform3D(12.595, 0, 0, 0, 12.595, 0, 0, 0, 12.595, 0, 8, 0)
+billboard = 2
+text = "INFO"

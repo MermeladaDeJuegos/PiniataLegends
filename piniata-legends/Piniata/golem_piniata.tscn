@@ -1,0 +1,31 @@
+[gd_scene format=3 uid="uid://dv8ndcetdm20r"]
+
+[ext_resource type="Script" uid="uid://dc4g8t6vfyds4" path="res://Piniata/golem_piniata.gd" id="1_vep5d"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_68o3t"]
+
+[sub_resource type="SphereMesh" id="SphereMesh_5vrrr"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_s4yr8"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_vep5d"]
+
+[node name="GolemPiniata" type="CharacterBody3D" unique_id=1126266627]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0)
+script = ExtResource("1_vep5d")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=50345100]
+shape = SubResource("SphereShape3D_68o3t")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="CollisionShape3D" unique_id=751911057]
+mesh = SubResource("SphereMesh_5vrrr")
+
+[node name="Boca" type="Area3D" parent="." unique_id=316499641]
+transform = Transform3D(0.10000001, 0, 0, 0, 0.10000001, 0, 0, 0, 0.10000001, 0, 0.5410702, 0)
+
+[node name="BocaPlaceholder" type="MeshInstance3D" parent="Boca" unique_id=192980568]
+transform = Transform3D(0.99999994, 0, 0, 0, 0.99999994, 0, 0, 0, 0.99999994, 0, 0, 0)
+mesh = SubResource("BoxMesh_s4yr8")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Boca" unique_id=563870686]
+shape = SubResource("BoxShape3D_vep5d")

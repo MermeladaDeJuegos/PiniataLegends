@@ -1,3 +1,49 @@
 [gd_scene format=3 uid="uid://rqj3205gh741"]
 
+[ext_resource type="PackedScene" uid="uid://dbb0qb8i6f2lm" path="res://Player/player.tscn" id="1_mmdl8"]
+[ext_resource type="PackedScene" uid="uid://dw3he7cq74j2c" path="res://Bases/base.tscn" id="2_5vrrr"]
+[ext_resource type="PackedScene" uid="uid://dv8ndcetdm20r" path="res://Piniata/golem_piniata.tscn" id="3_68o3t"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_m7hud"]
+sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+ground_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+
+[sub_resource type="Sky" id="Sky_mmdl8"]
+sky_material = SubResource("ProceduralSkyMaterial_m7hud")
+
+[sub_resource type="Environment" id="Environment_5vrrr"]
+background_mode = 2
+sky = SubResource("Sky_mmdl8")
+glow_enabled = true
+
 [node name="TestLevel" type="Node3D" unique_id=293104319]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1814457180]
+environment = SubResource("Environment_5vrrr")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1786997442]
+transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
+shadow_enabled = true
+
+[node name="Piso" type="CSGBox3D" parent="." unique_id=1183514671]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+use_collision = true
+size = Vector3(100, 1, 100)
+
+[node name="Player" parent="." unique_id=946195945 instance=ExtResource("1_mmdl8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5203333, 0)
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=329920638]
+transform = Transform3D(1, 0, 0, 0, 0.43396226, 0.90093106, 0, -0.90093106, 0.43396226, 0, 31.982891, 23.968758)
+
+[node name="BaseRojo" parent="." unique_id=1068889150 instance=ExtResource("2_5vrrr")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0.5, 0)
+Equipo_Seleccionado = 3
+
+[node name="BaseAzul" parent="." unique_id=868738026 instance=ExtResource("2_5vrrr")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0.5, 0)
+Equipo_Seleccionado = 1
+
+[node name="GolemPiniata" parent="." unique_id=1126266627 node_paths=PackedStringArray("bases") instance=ExtResource("3_68o3t")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 0.6265545, 2.0557995, -19.200089)
+bases = [NodePath("../BaseRojo"), NodePath("../BaseAzul")]

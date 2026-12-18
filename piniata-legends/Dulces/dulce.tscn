@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://bfny5am0l488l"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_vsqdy"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_3bthr"]
+
+[node name="Dulce" type="RigidBody3D" unique_id=1011537454]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1066981388]
+transform = Transform3D(0.3, 0, 0, 0, 0.3, 0, 0, 0, 0.3, 0, 0, 0)
+shape = SubResource("BoxShape3D_vsqdy")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="CollisionShape3D" unique_id=524692498]
+mesh = SubResource("BoxMesh_3bthr")
