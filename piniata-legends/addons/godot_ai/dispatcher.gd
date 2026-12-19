@@ -55,9 +55,11 @@ const DEFERRED_TIMEOUT_MS_BY_COMMAND := {
 const ErrorCodes := preload("res://addons/godot_ai/utils/error_codes.gd")
 const FuzzySuggestions := preload("res://addons/godot_ai/utils/fuzzy_suggestions.gd")
 const PluginReload := preload("res://addons/godot_ai/utils/plugin_reload.gd")
+const Connection := preload("res://addons/godot_ai/connection.gd")
+const SurfacedErrorTracker := preload("res://addons/godot_ai/utils/surfaced_error_tracker.gd")
 
 
-func _init(log_buffer: McpLogBuffer, surfaced_error_tracker = null) -> void:
+func _init(log_buffer = null, surfaced_error_tracker = null) -> void:
 	_log_buffer = log_buffer
 	_surfaced_error_tracker = surfaced_error_tracker
 
@@ -322,7 +324,7 @@ func _dispatch(cmd: Dictionary) -> Dictionary:
 	## and write tools fail with EDITOR_NOT_READY against a writable editor.
 	## See connection.gd::send_deferred_response for the deferred-response
 	## counterpart, which stamps the same field.
-	result["readiness"] = McpConnection.get_readiness()
+	result["readiness"] = Connection.get_readiness()
 	_stamp_error_watermark(result)
 
 	var elapsed_ms: float = float(Time.get_ticks_msec() - start_ticks)
@@ -350,6 +352,20 @@ func _dispatch(cmd: Dictionary) -> Dictionary:
 const _MALFORMED_ARGS_MAX := 400
 
 
+static func _normalize_handler_result(raw_result: Variant) -> Dictionary:
+	if not raw_result is Dictionary:
+		return {}
+	if raw_result.has("data") or raw_result.has("_deferred"):
+		return raw_result
+	var error_value: Variant = raw_result.get("error")
+	if typeof(error_value) == TYPE_STRING:
+		var error_code := str(raw_result.get("code", ErrorCodes.INTERNAL_ERROR))
+		return ErrorCodes.make(error_code, str(error_value))
+	if typeof(raw_result.get("success")) == TYPE_BOOL:
+		return {"data": raw_result}
+	return raw_result
+
+
 func _call_handler(command: String, params: Dictionary) -> Dictionary:
 	if not _handlers.has(command):
 		var materialize_error := _materialize_lazy_command(command)
@@ -362,7 +378,8 @@ func _call_handler(command: String, params: Dictionary) -> Dictionary:
 	## Restore balance at this boundary: the depth a handler leaves behind
 	## must equal the depth it started with.
 	var pause_depth_before: int = pause_target.pause_depth() if pause_target != null else 0
-	var result: Dictionary = _handlers[command].call(params)
+	var raw_result: Variant = _handlers[command].call(params)
+	var result: Dictionary = _normalize_handler_result(raw_result)
 	if pause_target != null and pause_target.pause_depth() > pause_depth_before:
 		var leaked: int = pause_target.pause_depth() - pause_depth_before
 		while pause_target.pause_depth() > pause_depth_before:
@@ -498,7 +515,7 @@ func _collect_deferred_timeouts() -> Array[Dictionary]:
 		## self-heal channel symmetric across every reply shape the
 		## dispatcher emits so the server cache can't drift just because
 		## the editor happened to time out a deferred command.
-		response["readiness"] = McpConnection.get_readiness()
+		response["readiness"] = Connection.get_readiness()
 		_stamp_error_watermark(response)
 		responses.append(response)
 		if mcp_logging and _log_buffer != null:
@@ -507,7 +524,7 @@ func _collect_deferred_timeouts() -> Array[Dictionary]:
 
 
 func _stamp_error_watermark(response: Dictionary) -> void:
-	McpSurfacedErrorTracker.stamp_watermark(response, _surfaced_error_tracker)
+	SurfacedErrorTracker.stamp_watermark(response, _surfaced_error_tracker)
 
 
 static func _capture_compact_backtrace(max_frames: int = 8) -> String:

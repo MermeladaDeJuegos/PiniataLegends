@@ -26,6 +26,7 @@ const _BASE_ARGS := [
 ## clear them under the global process-spawn mutex; command-line policy remains
 ## pinned as a second boundary and for client-owned attach launches.
 const _RESOLUTION_ENVIRONMENT := [
+	"PYTHONHOME", "PYTHONPATH",
 	"UV_INDEX", "UV_DEFAULT_INDEX", "UV_INDEX_URL", "UV_EXTRA_INDEX_URL",
 	"UV_FIND_LINKS", "UV_INDEX_STRATEGY", "UV_KEYRING_PROVIDER",
 	"UV_CONFIG_FILE", "UV_CONSTRAINT", "UV_BUILD_CONSTRAINT", "UV_OVERRIDE",
@@ -61,7 +62,17 @@ static func args() -> Array[String]:
 
 
 static func is_production_command(command: Array) -> bool:
-	if command.is_empty() or not str(command[0]).get_file().begins_with("uvx"):
+	if command.is_empty():
+		return false
+	var executable := str(command[0]).get_file()
+	var is_uvx := executable.begins_with("uvx")
+	var is_uv_tool_run := (
+		(executable == "uv" or executable == "uv.exe")
+		and command.size() >= 3
+		and str(command[1]) == "tool"
+		and str(command[2]) == "run"
+	)
+	if not is_uvx and not is_uv_tool_run:
 		return false
 	return (
 		_option_equals(command, "--index", PUBLIC_INDEX)

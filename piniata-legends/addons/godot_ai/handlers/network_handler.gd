@@ -41,7 +41,7 @@ func _resolve_node(scene_root: Node, node_path: String) -> Node:
 func scaffold_tcp_server(params: Dictionary) -> Dictionary:
 	var scene_root := _get_scene_root()
 	if scene_root == null:
-		return {"error": "No edited scene root available", "code": ErrorCodes.SCENE_NOT_FOUND}
+		return {"error": "No edited scene root available", "code": ErrorCodes.NODE_NOT_FOUND}
 
 	var parent_path: String = params.get("parent_path", "")
 	var parent: Node = _resolve_node(scene_root, parent_path)
@@ -68,7 +68,7 @@ func scaffold_tcp_server(params: Dictionary) -> Dictionary:
 func scaffold_websocket_peer(params: Dictionary) -> Dictionary:
 	var scene_root := _get_scene_root()
 	if scene_root == null:
-		return {"error": "No edited scene root available", "code": ErrorCodes.SCENE_NOT_FOUND}
+		return {"error": "No edited scene root available", "code": ErrorCodes.NODE_NOT_FOUND}
 
 	var parent_path: String = params.get("parent_path", "")
 	var parent: Node = _resolve_node(scene_root, parent_path)
@@ -93,7 +93,7 @@ func scaffold_websocket_peer(params: Dictionary) -> Dictionary:
 func scaffold_udp_peer(params: Dictionary) -> Dictionary:
 	var scene_root := _get_scene_root()
 	if scene_root == null:
-		return {"error": "No edited scene root available", "code": ErrorCodes.SCENE_NOT_FOUND}
+		return {"error": "No edited scene root available", "code": ErrorCodes.NODE_NOT_FOUND}
 
 	var parent_path: String = params.get("parent_path", "")
 	var parent: Node = _resolve_node(scene_root, parent_path)
@@ -116,7 +116,10 @@ func scaffold_udp_peer(params: Dictionary) -> Dictionary:
 
 
 func get_network_interfaces(params: Dictionary) -> Dictionary:
-	var addresses: Array = IP.get_local_addresses()
+	# IP.get_local_addresses() returns PackedStringArray in Godot 4. Assigning
+	# it to Array raises a runtime type error and leaves the MCP dispatcher with
+	# a malformed result instead of the interface list.
+	var addresses: PackedStringArray = IP.get_local_addresses()
 	var interfaces: Array = IP.get_local_interfaces()
 	return {
 		"success": true,

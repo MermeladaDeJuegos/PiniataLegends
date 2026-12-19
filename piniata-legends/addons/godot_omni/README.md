@@ -15,9 +15,14 @@ Project > Project Settings > Plugins > enable **Godot MCP Omni** (and **Godot MC
 
 ## Requirements
 
-- Godot 4.1 through 4.8+ (dev)
-- Python 3.11–3.14 with `godot-omni` installed (see the repository README)
+- Godot 4.7 or newer
+- Python 3.11–3.14 and `uvx` on the Godot machine (see the repository README)
 
 ## License
 
 [MIT](LICENSE)
+
+## Credits
+
+Project credits: [Ghosty (@ghostySRC)](https://github.com/ghostySRC) and
+[Bebabin (@bebabinlarsson-blip)](https://github.com/bebabinlarsson-blip).

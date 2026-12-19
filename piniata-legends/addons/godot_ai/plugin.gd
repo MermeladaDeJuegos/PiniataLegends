@@ -15,9 +15,9 @@ const UpdateInstaller := preload("res://addons/godot_ai/utils/update_installer.g
 const LIVE_ADDON_ROOT := "res://addons/godot_ai"
 const PLUGIN_CFG := "res://addons/godot_ai/plugin.cfg"
 const MIN_GODOT_MAJOR := 4
-const MIN_GODOT_MINOR := 1
+const MIN_GODOT_MINOR := 7
 const UNSUPPORTED_GODOT_MESSAGE := \
-	"Godot Omni requires Godot 4.1 or newer in the 4.x line; plugin remains inactive."
+	"Godot AI v4 requires Godot 4.7 or newer in the 4.x line; plugin remains inactive."
 
 ## The lifecycle manager owns the serialized server episode and process
 ## authority. This root only captures its immutable launch plan and routes
@@ -48,6 +48,9 @@ const CliExec := preload("res://addons/godot_ai/clients/_cli_exec.gd")
 const ClientJobOwner := preload("res://addons/godot_ai/utils/client_job_owner.gd")
 const UpdateManager := preload("res://addons/godot_ai/utils/update_manager.gd")
 const WindowsPortReservation := preload("res://addons/godot_ai/utils/windows_port_reservation.gd")
+const McpSettings := preload("res://addons/godot_ai/utils/settings.gd")
+const McpServerVersionCheck := preload("res://addons/godot_ai/utils/server_version_check.gd")
+const McpClientRegistry := preload("res://addons/godot_ai/clients/_registry.gd")
 const McpToolRegistry := preload("res://addons/godot_ai/custom_tools/mcp_tool_registry.gd")
 const McpServiceLocator := preload("res://addons/godot_ai/custom_tools/mcp_service_locator.gd")
 
@@ -436,6 +439,16 @@ func _continue_enter_tree_after_update_barrier() -> void:
 	_dispatcher.register_lazy_handler("occluder", HANDLERS_DIR + "occluder_handler.gd", [undo, _connection])
 	_dispatcher.register_lazy_handler("config", HANDLERS_DIR + "config_handler.gd", [undo, _connection])
 	_dispatcher.register_lazy_handler("parallax", HANDLERS_DIR + "parallax_handler.gd", [undo, _connection])
+	_dispatcher.register_lazy_handler("body", HANDLERS_DIR + "body_handler.gd", [undo, _connection])
+	_dispatcher.register_lazy_handler("world", HANDLERS_DIR + "world_handler.gd", [undo, _connection])
+	_dispatcher.register_lazy_handler("audio_effect", HANDLERS_DIR + "audio_effect_handler.gd", [undo, _connection])
+	_dispatcher.register_lazy_handler("nav_query", HANDLERS_DIR + "nav_query_handler.gd", [undo, _connection])
+	_dispatcher.register_lazy_handler("headless", HANDLERS_DIR + "headless_handler.gd", [undo, _connection])
+	_dispatcher.register_lazy_handler("cloud", HANDLERS_DIR + "cloud_handler.gd", [undo, _connection])
+	_dispatcher.register_lazy_handler("gi", HANDLERS_DIR + "gi_handler.gd", [undo, _connection])
+	_dispatcher.register_lazy_handler("input_event", HANDLERS_DIR + "input_event_handler.gd", [undo, _connection])
+	_dispatcher.register_lazy_handler("physics_query", HANDLERS_DIR + "physics_query_handler.gd", [undo, _connection])
+	_dispatcher.register_lazy_handler("curve", HANDLERS_DIR + "curve_handler.gd", [undo, _connection])
 
 	_dispatcher.register_lazy("get_editor_state", "editor", &"get_editor_state")
 	_dispatcher.register_lazy("get_scene_tree", "scene", &"get_scene_tree")
@@ -523,6 +536,7 @@ func _continue_enter_tree_after_update_barrier() -> void:
 	_dispatcher.register_lazy("run_tests", "test", &"run_tests")
 	_dispatcher.register_lazy("get_test_results", "test", &"get_test_results")
 	_dispatcher.register_lazy("batch_execute", "batch", &"batch_execute")
+	_dispatcher.register_lazy("preview_scene_changes", "batch", &"preview_scene_changes")
 	_dispatcher.register_lazy("set_anchor_preset", "ui", &"set_anchor_preset")
 	_dispatcher.register_lazy("set_text", "ui", &"set_text")
 	_dispatcher.register_lazy("build_layout", "ui", &"build_layout")
@@ -637,6 +651,7 @@ func _continue_enter_tree_after_update_barrier() -> void:
 	_dispatcher.register_lazy("tilemap_import_matrix", "tilemap", &"import_matrix")
 	_dispatcher.register_lazy("tilemap_scatter_props", "tilemap", &"scatter_props")
 	_dispatcher.register_lazy("tileset_get_atlas_tiles", "tileset", &"get_atlas_tiles")
+	_dispatcher.register_lazy("tileset_diagnose", "tileset", &"diagnose")
 	_dispatcher.register_lazy("tileset_get_atlas_image", "tileset", &"get_atlas_image")
 	_dispatcher.register_lazy("tileset_create_from_texture", "tileset", &"create_from_texture")
 	_dispatcher.register_lazy("tileset_create_collision_polygon", "tileset", &"create_collision_polygon")
@@ -722,6 +737,7 @@ func _continue_enter_tree_after_update_barrier() -> void:
 	_dispatcher.register_lazy("audio_bus_save_layout", "audio", &"bus_save_layout")
 
 	_dispatcher.register_lazy("project_get_info", "project", &"get_info")
+	_dispatcher.register_lazy("project_get_map", "project", &"get_project_map")
 
 	_dispatcher.register_lazy("display_set_mode", "display", &"set_mode")
 	_dispatcher.register_lazy("display_get_display_info", "display", &"get_display_info")
@@ -871,6 +887,68 @@ func _continue_enter_tree_after_update_barrier() -> void:
 	_dispatcher.register_lazy("parallax_scaffold_canvas_layer", "parallax", &"scaffold_canvas_layer")
 	_dispatcher.register_lazy("parallax_scaffold_visibility_notifier", "parallax", &"scaffold_visibility_notifier")
 	_dispatcher.register_lazy("parallax_get_parallax_info", "parallax", &"get_parallax_info")
+
+	_dispatcher.register_lazy("body_configure_body", "body", &"configure_body")
+	_dispatcher.register_lazy("body_apply_impulse", "body", &"apply_impulse")
+	_dispatcher.register_lazy("body_set_collision_layer_mask", "body", &"set_collision_layer_mask")
+	_dispatcher.register_lazy("body_scaffold_character_body", "body", &"scaffold_character_body")
+	_dispatcher.register_lazy("body_get_body_info", "body", &"get_body_info")
+
+	_dispatcher.register_lazy("world_configure_world_environment", "world", &"configure_world_environment")
+	_dispatcher.register_lazy("world_create_sky_material", "world", &"create_sky_material")
+	_dispatcher.register_lazy("world_set_volumetric_fog", "world", &"set_volumetric_fog")
+	_dispatcher.register_lazy("world_configure_camera_attributes", "world", &"configure_camera_attributes")
+	_dispatcher.register_lazy("world_get_world_info", "world", &"get_world_info")
+
+	_dispatcher.register_lazy("audio_effect_add_effect_to_bus", "audio_effect", &"add_effect_to_bus")
+	_dispatcher.register_lazy("audio_effect_configure_effect", "audio_effect", &"configure_effect")
+	_dispatcher.register_lazy("audio_effect_remove_effect", "audio_effect", &"remove_effect")
+	_dispatcher.register_lazy("audio_effect_list_bus_effects", "audio_effect", &"list_bus_effects")
+
+	_dispatcher.register_lazy("nav_query_query_path_2d", "nav_query", &"query_path_2d")
+	_dispatcher.register_lazy("nav_query_query_path_3d", "nav_query", &"query_path_3d")
+	_dispatcher.register_lazy("nav_query_scaffold_nav_link", "nav_query", &"scaffold_nav_link")
+	_dispatcher.register_lazy("nav_query_scaffold_nav_obstacle", "nav_query", &"scaffold_nav_obstacle")
+	_dispatcher.register_lazy("nav_query_get_nav_map_info", "nav_query", &"get_nav_map_info")
+
+	_dispatcher.register_lazy("headless_run_script", "headless", &"run_script")
+	_dispatcher.register_lazy("headless_run_headless_scene", "headless", &"run_headless_scene")
+	_dispatcher.register_lazy("headless_export_project_cli", "headless", &"export_project_cli")
+	_dispatcher.register_lazy("headless_reimport_assets_cli", "headless", &"reimport_assets_cli")
+	_dispatcher.register_lazy("headless_get_engine_info", "headless", &"get_engine_info")
+
+	_dispatcher.register_lazy("cloud_get_tunnel_status", "cloud", &"get_tunnel_status")
+	_dispatcher.register_lazy("cloud_get_action_schema_url", "cloud", &"get_action_schema_url")
+	_dispatcher.register_lazy("cloud_test_cloud_connection", "cloud", &"test_cloud_connection")
+
+	_dispatcher.register_lazy("gi_create_decal", "gi", &"create_decal")
+	_dispatcher.register_lazy("gi_configure_decal", "gi", &"configure_decal")
+	_dispatcher.register_lazy("gi_create_reflection_probe", "gi", &"create_reflection_probe")
+	_dispatcher.register_lazy("gi_create_voxel_gi", "gi", &"create_voxel_gi")
+	_dispatcher.register_lazy("gi_create_lightmap_gi", "gi", &"create_lightmap_gi")
+	_dispatcher.register_lazy("gi_get_gi_info", "gi", &"get_gi_info")
+
+	_dispatcher.register_lazy("input_event_simulate_action", "input_event", &"simulate_action")
+	_dispatcher.register_lazy("input_event_simulate_key", "input_event", &"simulate_key")
+	_dispatcher.register_lazy("input_event_simulate_mouse_button", "input_event", &"simulate_mouse_button")
+	_dispatcher.register_lazy("input_event_simulate_mouse_motion", "input_event", &"simulate_mouse_motion")
+	_dispatcher.register_lazy("input_event_replay_macro", "input_event", &"replay_macro")
+	_dispatcher.register_lazy("input_event_get_input_state", "input_event", &"get_input_state")
+
+	_dispatcher.register_lazy("physics_query_intersect_ray_3d", "physics_query", &"intersect_ray_3d")
+	_dispatcher.register_lazy("physics_query_intersect_ray_2d", "physics_query", &"intersect_ray_2d")
+	_dispatcher.register_lazy("physics_query_intersect_point_3d", "physics_query", &"intersect_point_3d")
+	_dispatcher.register_lazy("physics_query_intersect_point_2d", "physics_query", &"intersect_point_2d")
+	_dispatcher.register_lazy("physics_query_intersect_shape_3d", "physics_query", &"intersect_shape_3d")
+	_dispatcher.register_lazy("physics_query_cast_motion_3d", "physics_query", &"cast_motion_3d")
+
+	_dispatcher.register_lazy("curve_create_curve_1d", "curve", &"create_curve_1d")
+	_dispatcher.register_lazy("curve_create_curve_2d", "curve", &"create_curve_2d")
+	_dispatcher.register_lazy("curve_create_curve_3d", "curve", &"create_curve_3d")
+	_dispatcher.register_lazy("curve_create_gradient", "curve", &"create_gradient")
+	_dispatcher.register_lazy("curve_create_gradient_texture", "curve", &"create_gradient_texture")
+	_dispatcher.register_lazy("curve_sample_curve", "curve", &"sample_curve")
+	_dispatcher.register_lazy("curve_sample_gradient", "curve", &"sample_gradient")
 
 	_connection.dispatcher = _dispatcher
 	add_child(_connection)
@@ -1985,7 +2063,7 @@ func _preflight_update() -> Dictionary:
 	if status == "swapped" or status == "repair_required":
 		return {"ok": false, "error": "an earlier update is unresolved (%s)" % status, "download_root": ""}
 	var pid := OS.get_process_id()
-	var lock: Dictionary = UpdateInstaller.acquire_lock(pid, McpPortResolver.process_fingerprint(pid))
+	var lock: Dictionary = UpdateInstaller.acquire_lock(pid, PortResolver.process_fingerprint(pid))
 	if not bool(lock.get("ok", false)):
 		return {"ok": false, "error": str(lock.get("error", "")), "download_root": ""}
 	var download_root := ProjectSettings.globalize_path("user://godot_ai_update/download").trim_suffix("/")

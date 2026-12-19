@@ -546,7 +546,9 @@ func _complete_launch(result: Dictionary) -> void:
 
 func _complete_prove(result: Dictionary) -> void:
 	if bool(result.get("pending", false)):
-		_episode["proof_pending_reason"] = str(result.get("reason", "unknown"))
+		var pending_reason := str(result.get("reason", "unknown"))
+		var pending_reason_changed := str(_episode.get("proof_pending_reason", "")) != pending_reason
+		_episode["proof_pending_reason"] = pending_reason
 		if Time.get_ticks_msec() >= int(_episode.get("prove_deadline_msec", 0)):
 			_block(
 				"proof_timeout",
@@ -555,6 +557,8 @@ func _complete_prove(result: Dictionary) -> void:
 				+ startup_report_summary(str(_plan.get("startup_report", ""))),
 			)
 			return
+		if pending_reason_changed:
+			_publish()
 		_retry_effect_after(PROVE, _prove_payload(), 0.15)
 		return
 	if not bool(result.get("ok", false)):
@@ -1045,7 +1049,10 @@ func _effect_prove(payload: Dictionary) -> Dictionary:
 		return {"pending": true, "reason": "capability_pair"}
 	var live := _probe_with_capability(port, capability, int(payload.timeout_ms))
 	if not _authenticated_status_matches_record(live, capability):
-		return {"pending": true, "reason": "authenticated_status"}
+		return {
+			"pending": true,
+			"reason": _authenticated_status_pending_reason(live, capability),
+		}
 	var version := str(live.get("version", ""))
 	var ws_port := int(live.get("ws_port", 0))
 	if not _server_status_compatibility(
@@ -1396,8 +1403,13 @@ static func _probe_with_capability(port: int, capability: Dictionary, timeout_ms
 	## loopback port. This is only an unreachable probe; callers still check
 	## occupancy and prove any later listener before using it.
 	if OS.get_name() == "Windows" and PortResolver.can_bind_local_port(port):
-		result.error = "port_unbound"
-		return result
+		## A wildcard listener may already own this port even when Windows lets
+		## a second loopback-only TCPServer bind succeed (SO_REUSEADDR). Confirm
+		## the full listener table before calling it unbound; godot-ai binds
+		## 0.0.0.0 when remote access is enabled.
+		if not PortResolver.is_port_in_use_via_scrape(port):
+			result.error = "port_unbound"
+			return result
 	var client := HTTPClient.new()
 	var error := client.connect_to_host("127.0.0.1", port)
 	if error != OK:
@@ -1479,6 +1491,22 @@ static func _authenticated_status_matches_record(live: Dictionary, capability: D
 		and not str(capability.get("instance_nonce", "")).is_empty()
 		and str(live.get("instance_id", "")) == str(capability.get("instance_nonce", ""))
 	)
+
+
+static func _authenticated_status_pending_reason(live: Dictionary, capability: Dictionary) -> String:
+	if not bool(live.get("reachable", false)):
+		var detail := str(live.get("error", "")).strip_edges()
+		if detail.is_empty():
+			detail = "no_response"
+		return "authenticated_status (%s)" % detail
+	if str(live.get("name", "")) != "godot-ai":
+		return "authenticated_status (unexpected_service)"
+	if (
+		str(capability.get("instance_nonce", "")).is_empty()
+		or str(live.get("instance_id", "")) != str(capability.get("instance_nonce", ""))
+	):
+		return "authenticated_status (instance_mismatch)"
+	return "authenticated_status (unknown)"
 
 
 static func _replacement_target_matches(
@@ -1581,6 +1609,7 @@ static func _server_flags(plan: Dictionary) -> Array[String]:
 		"--port", str(plan.http_port),
 		"--ws-port", str(plan.ws_port),
 		"--pid-file", str(plan.get("pid_file", "")),
+		"--allow-remote",
 	]
 	var startup_report := str(plan.get("startup_report", ""))
 	if not startup_report.is_empty():
@@ -1727,10 +1756,18 @@ static func _server_status_compatibility(actual_version: String, expected_versio
 func get_status_dict() -> Dictionary:
 	var state := str(_episode.get("state", DORMANT))
 	var reason := str(_episode.get("reason", ""))
+	var proof_deadline_remaining_sec := 0.0
+	if state == STARTING and str(_episode.get("phase", "")) == PROVE:
+		proof_deadline_remaining_sec = maxf(
+			0.0,
+			(float(_episode.get("prove_deadline_msec", 0)) - Time.get_ticks_msec()) / 1000.0,
+		)
 	return {
 		"episode_id": int(_episode.get("id", 0)),
 		"episode_state": state,
 		"phase": str(_episode.get("phase", "")),
+		"proof_pending_reason": str(_episode.get("proof_pending_reason", "")),
+		"proof_deadline_remaining_sec": proof_deadline_remaining_sec,
 		"ready_kind": str(_episode.get("ready_kind", "")),
 		"state": _dock_state(state, reason),
 		"expected_version": str(_episode.get("expected_version", _plan.get("expected_version", ""))),
