@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://dbb0qb8i6f2lm" path="res://Player/player.tscn" id="1_mmdl8"]
 [ext_resource type="PackedScene" uid="uid://dw3he7cq74j2c" path="res://Bases/base.tscn" id="2_5vrrr"]
 [ext_resource type="PackedScene" uid="uid://dv8ndcetdm20r" path="res://Piniata/golem_piniata.tscn" id="3_68o3t"]
+[ext_resource type="PackedScene" uid="uid://cmgqsan6i8gdk" path="res://Dulces/dulce_area.tscn" id="4_l7mxk"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_m7hud"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -47,3 +48,6 @@ Equipo_Seleccionado = 1
 [node name="GolemPiniata" parent="." unique_id=1126266627 node_paths=PackedStringArray("bases") instance=ExtResource("3_68o3t")]
 transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 0.6265545, 2.0557995, -19.200089)
 bases = [NodePath("../BaseRojo"), NodePath("../BaseAzul")]
+
+[node name="dulce" parent="." unique_id=1252161363 instance=ExtResource("4_l7mxk")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15137982, 1, 0.40508604)
