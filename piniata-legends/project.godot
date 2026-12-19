@@ -24,6 +24,10 @@ GameSettings="*uid://dnuglyg8nhh5p"
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/godot_ai/plugin.cfg", "res://addons/godot_omni/plugin.cfg")
+
 [gui]
 
 common/auto_focus_strategy=1
