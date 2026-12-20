@@ -3,6 +3,21 @@ extends CharacterBody3D
 class_name PinataPlayer
 
 const CandyProjectileScript := preload("res://scripts/candy_projectile.gd")
+const PastorcitoModelScene := preload("res://Player/models/Pastorcito.fbx")
+const DiablitoModelScene := preload("res://Player/models/Diablito.fbx")
+
+const LOOPING_ANIMS := [
+	"Idle",
+	"Walk",
+	"Run",
+	"Turn_Left",
+	"Turn_Right",
+	"Walk_Back",
+	"Fall",
+	"Crouch",
+	"Carry_Idle",
+	"Carry_Walk",
+]
 
 @export_enum("pastorcitos", "diablitos") var team: String = "pastorcitos":
 	set(value):
@@ -11,13 +26,25 @@ const CandyProjectileScript := preload("res://scripts/candy_projectile.gd")
 			_rebuild_visual()
 
 @export var player_id: int = 1
-@export var move_speed: float = 11.0
+@export var move_speed: float = 7.5
+@export var sprint_multiplier: float = 1.40
+@export var crouch_multiplier: float = 0.52
+@export var ground_accel: float = 48.0
+@export var ground_decel: float = 42.0
+@export var air_accel: float = 22.0
+@export var air_decel: float = 10.0
+@export var rotation_speed: float = 12.0
+@export var step_height: float = 0.36
+@export var coyote_time_max: float = 0.14
+@export var jump_buffer_max: float = 0.14
 @export var jump_velocity: float = 7.6
 @export var max_candies: int = 8
-@export var scale_per_candy: float = 0.14
+@export var scale_per_candy: float = 0.06
 @export var melee_range: float = 2.8
-@export var melee_cooldown: float = 0.55
-@export var throw_cooldown: float = 0.28
+@export var melee_cooldown: float = 0.78
+@export var throw_cooldown: float = 0.55
+@export var pastorcito_model_scale: float = 1.12
+@export var pastorcito_yaw_offset_deg: float = 180.0
 
 var carried_candies: int = 0
 var _melee_timer: float = 0.0
@@ -25,6 +52,24 @@ var _throw_timer: float = 0.0
 var _hazard_invuln: float = 0.0
 var _knockback_vel: Vector3 = Vector3.ZERO
 var _facing: Vector3 = Vector3.FORWARD
+var _coyote_timer: float = 0.0
+var _jump_buffer_timer: float = 0.0
+var _jump_was_pressed: bool = false
+
+# Estado de animación
+var _anim_player: AnimationPlayer = null
+var _anim_prefix: String = ""
+var _skeleton: Skeleton3D = null
+var _carry_attachment: BoneAttachment3D = null
+var _carried_visual: Node3D = null
+var _current_anim: String = ""
+var _action_lock_timer: float = 0.0
+var _is_blocking: bool = false
+var _is_crouching: bool = false
+var _is_victory: bool = false
+var _prev_yaw: float = 0.0
+var _turn_anim_timer: float = 0.0
+var _turn_dir: int = 0 # -1 izquierda, +1 derecha
 
 signal candies_changed(player_id: int, team: String, count: int)
 signal candies_dropped(world_pos: Vector3, amount: int)
@@ -32,10 +77,35 @@ signal candies_dropped(world_pos: Vector3, amount: int)
 
 func _ready() -> void:
 	add_to_group("players")
+	_apply_safe_export_defaults()
+	floor_snap_length = 0.28
+	floor_max_angle = deg_to_rad(48.0)
+	floor_constant_speed = true
+	floor_stop_on_slope = true
 	_ensure_collision()
 	_rebuild_visual()
 	_facing = Vector3(1.0, 0.0, -0.5).normalized() if team == "pastorcitos" else Vector3(-1.0, 0.0, 0.5).normalized()
+	_prev_yaw = rotation.y
 	_update_scale()
+	if not Engine.is_editor_hint():
+		play_anim("Idle", 0.0, true)
+
+
+func _apply_safe_export_defaults() -> void:
+	if move_speed <= 0.1: move_speed = 7.5
+	if sprint_multiplier <= 0.1: sprint_multiplier = 1.40
+	if crouch_multiplier <= 0.05: crouch_multiplier = 0.52
+	if ground_accel <= 0.1: ground_accel = 48.0
+	if ground_decel <= 0.1: ground_decel = 42.0
+	if air_accel <= 0.1: air_accel = 22.0
+	if air_decel <= 0.1: air_decel = 10.0
+	if rotation_speed <= 0.1: rotation_speed = 12.0
+	if step_height <= 0.01: step_height = 0.36
+	if coyote_time_max <= 0.01: coyote_time_max = 0.14
+	if jump_buffer_max <= 0.01: jump_buffer_max = 0.14
+	if jump_velocity <= 0.1: jump_velocity = 7.6
+	if pastorcito_model_scale <= 0.05: pastorcito_model_scale = 1.12
+	if pastorcito_yaw_offset_deg == 0.0: pastorcito_yaw_offset_deg = 180.0
 
 
 func _ensure_collision() -> void:
@@ -53,15 +123,28 @@ func _ensure_collision() -> void:
 func _rebuild_visual() -> void:
 	var old_vis := get_node_or_null("Visual")
 	if old_vis != null:
-		old_vis.queue_free()
+		old_vis.free()
+
+	_anim_player = null
+	_skeleton = null
+	_carry_attachment = null
+	_carried_visual = null
+	_current_anim = ""
 
 	var vis := Node3D.new()
 	vis.name = "Visual"
 	add_child(vis)
 
 	var is_blue := (team == "pastorcitos")
-	var main_col := Color(0.18, 0.52, 0.96) if is_blue else Color(0.92, 0.20, 0.22)
-	var accent_col := Color(0.98, 0.85, 0.25) if is_blue else Color(0.18, 0.08, 0.12)
+	var model_scene: PackedScene = PastorcitoModelScene if is_blue else DiablitoModelScene
+	if model_scene != null:
+		var ring_col := Color(0.18, 0.56, 0.98, 0.85) if is_blue else Color(0.95, 0.22, 0.22, 0.85)
+		_build_character_3d_visual(vis, model_scene, ring_col)
+		return
+
+	# Visual placeholder para Diablitos (Rojo)
+	var main_col := Color(0.92, 0.20, 0.22)
+	var accent_col := Color(0.18, 0.08, 0.12)
 
 	var body_mat := StandardMaterial3D.new()
 	body_mat.albedo_color = main_col
@@ -71,7 +154,6 @@ func _rebuild_visual() -> void:
 	accent_mat.albedo_color = accent_col
 	accent_mat.roughness = 0.35
 
-	# Cuerpo cápsula
 	var body_mesh := MeshInstance3D.new()
 	body_mesh.name = "BodyMesh"
 	var cap_mesh := CapsuleMesh.new()
@@ -82,7 +164,6 @@ func _rebuild_visual() -> void:
 	body_mesh.material_override = body_mat
 	vis.add_child(body_mesh)
 
-	# Visor / Ojos frontales (mira hacia -Z local)
 	var visor := MeshInstance3D.new()
 	visor.name = "Visor"
 	var visor_box := BoxMesh.new()
@@ -94,33 +175,184 @@ func _rebuild_visual() -> void:
 	visor.material_override = visor_mat
 	vis.add_child(visor)
 
-	if is_blue:
-		# Halo dorado de Pastorcito
-		var halo := MeshInstance3D.new()
-		halo.name = "Halo"
-		var torus := TorusMesh.new()
-		torus.inner_radius = 0.24
-		torus.outer_radius = 0.36
-		halo.mesh = torus
-		halo.position = Vector3(0.0, 1.72, 0.0)
-		accent_mat.emission_enabled = true
-		accent_mat.emission = accent_col * 0.4
-		halo.material_override = accent_mat
-		vis.add_child(halo)
-	else:
-		# Cuernitos de Diablito
-		for side in [-1.0, 1.0]:
-			var horn := MeshInstance3D.new()
-			horn.name = "Horn_%s" % ("L" if side < 0 else "R")
-			var cone := CylinderMesh.new()
-			cone.top_radius = 0.01
-			cone.bottom_radius = 0.11
-			cone.height = 0.34
-			horn.mesh = cone
-			horn.position = Vector3(side * 0.22, 1.66, 0.0)
-			horn.rotation_degrees = Vector3(0.0, 0.0, -side * 22.0)
-			horn.material_override = accent_mat
-			vis.add_child(horn)
+	for side in [-1.0, 1.0]:
+		var horn := MeshInstance3D.new()
+		horn.name = "Horn_%s" % ("L" if side < 0 else "R")
+		var cone := CylinderMesh.new()
+		cone.top_radius = 0.01
+		cone.bottom_radius = 0.11
+		cone.height = 0.34
+		horn.mesh = cone
+		horn.position = Vector3(side * 0.22, 1.66, 0.0)
+		horn.rotation_degrees = Vector3(0.0, 0.0, -side * 22.0)
+		horn.material_override = accent_mat
+		vis.add_child(horn)
+
+
+func _build_character_3d_visual(vis: Node3D, model_scene: PackedScene, ring_col: Color) -> void:
+	var model := model_scene.instantiate() as Node3D
+	model.name = "PastorcitoModel" if team == "pastorcitos" else "DiablitoModel"
+	var safe_scale := pastorcito_model_scale if pastorcito_model_scale > 0.05 else 1.12
+	var safe_yaw := pastorcito_yaw_offset_deg if absf(pastorcito_yaw_offset_deg) > 0.1 else 180.0
+	model.scale = Vector3.ONE * safe_scale
+	model.rotation_degrees = Vector3(0.0, safe_yaw, 0.0)
+	vis.add_child(model)
+
+	# Aro discreto a nivel del suelo para identificar equipo (Azul / Rojo)
+	var ring := MeshInstance3D.new()
+	ring.name = "TeamRing"
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.42
+	torus.outer_radius = 0.52
+	ring.mesh = torus
+	ring.position = Vector3(0.0, 0.03, 0.0)
+	var ring_mat := StandardMaterial3D.new()
+	ring_mat.albedo_color = ring_col
+	ring_mat.emission_enabled = true
+	ring_mat.emission = Color(ring_col.r, ring_col.g, ring_col.b) * 0.5
+	ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ring.material_override = ring_mat
+	vis.add_child(ring)
+
+	_anim_player = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	_detect_anim_prefix()
+	_skeleton = model.find_child("Skeleton3D", true, false) as Skeleton3D
+	if _skeleton == null:
+		_skeleton = _find_first_skeleton(model)
+
+	_configure_animation_loops()
+	_setup_carry_socket_visual()
+
+	if _anim_player != null:
+		play_anim("Idle", 0.0, true)
+
+
+func _detect_anim_prefix() -> void:
+	_anim_prefix = ""
+	if _anim_player == null:
+		return
+	var anims := _anim_player.get_animation_list()
+	if "Idle" in anims:
+		_anim_prefix = ""
+		return
+	for full_name in anims:
+		if full_name.ends_with("Carry_Idle"):
+			continue
+		if full_name.ends_with("|Idle") or full_name.ends_with("_Idle"):
+			_anim_prefix = full_name.substr(0, full_name.length() - 4)
+			return
+	for full_name in anims:
+		var bar_idx := full_name.find("|")
+		if bar_idx >= 0:
+			_anim_prefix = full_name.substr(0, bar_idx + 1)
+			return
+
+
+func _find_first_skeleton(node: Node) -> Skeleton3D:
+	if node is Skeleton3D:
+		return node as Skeleton3D
+	for c in node.get_children():
+		var found := _find_first_skeleton(c)
+		if found != null:
+			return found
+	return null
+
+
+func _configure_animation_loops() -> void:
+	if _anim_player == null:
+		return
+	for short_name in LOOPING_ANIMS:
+		var anim_name := _resolve_anim_name(short_name)
+		if anim_name != "":
+			var anim := _anim_player.get_animation(anim_name)
+			if anim != null:
+				anim.loop_mode = Animation.LOOP_LINEAR
+
+	for one_shot in ["Jump", "Attack_Staff", "Block_Staff", "Throw_Light", "Throw_Medium", "Throw_Heavy", "Victory"]:
+		var anim_name := _resolve_anim_name(one_shot)
+		if anim_name != "":
+			var anim := _anim_player.get_animation(anim_name)
+			if anim != null:
+				anim.loop_mode = Animation.LOOP_NONE
+
+
+func _setup_carry_socket_visual() -> void:
+	if _skeleton == null:
+		return
+	var bone_idx := _skeleton.find_bone("Carry_Socket")
+	if bone_idx < 0:
+		return
+	_carry_attachment = BoneAttachment3D.new()
+	_carry_attachment.name = "CarrySocketAttachment"
+	_carry_attachment.bone_name = "Carry_Socket"
+	_skeleton.add_child(_carry_attachment)
+
+	# Dulce/bulto visual sostenido al frente del pecho cuando carried_candies > 0
+	var bundle := MeshInstance3D.new()
+	bundle.name = "CarriedCandyBundle"
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.16
+	sphere.height = 0.30
+	bundle.mesh = sphere
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.72, 0.18)
+	mat.roughness = 0.25
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.58, 0.12) * 0.22
+	bundle.material_override = mat
+	bundle.visible = carried_candies > 0
+	_carry_attachment.add_child(bundle)
+	_carried_visual = bundle
+
+
+func _resolve_anim_name(short_name: String) -> String:
+	if _anim_player == null:
+		return ""
+	if _anim_prefix != "":
+		var prefixed := _anim_prefix + short_name
+		if _anim_player.has_animation(prefixed):
+			return prefixed
+		# Fallback si la acción tiene prefijo Diablito_ (ej. Diablito_Rig|Diablito_Idle)
+		var d_prefixed := _anim_prefix + "Diablito_" + short_name
+		if _anim_player.has_animation(d_prefixed):
+			return d_prefixed
+	if _anim_player.has_animation(short_name):
+		return short_name
+	for candidate in _anim_player.get_animation_list():
+		if candidate.ends_with("|" + short_name) or candidate.ends_with("_" + short_name):
+			return candidate
+	return ""
+
+
+func play_anim(short_name: String, blend: float = 0.14, force_restart: bool = false) -> bool:
+	if _anim_player == null:
+		return false
+	var target := _resolve_anim_name(short_name)
+	if target == "":
+		return false
+	if not force_restart and _current_anim == short_name and _anim_player.is_playing():
+		return true
+	_current_anim = short_name
+	_anim_player.play(target, blend)
+	if force_restart:
+		_anim_player.seek(0.0, true)
+	return true
+
+
+func get_available_animations() -> PackedStringArray:
+	if _anim_player == null:
+		return PackedStringArray()
+	return _anim_player.get_animation_list()
+
+
+func get_current_anim_name() -> String:
+	return _current_anim
+
+
+func play_victory() -> void:
+	_is_victory = true
+	_action_lock_timer = 10.0
+	play_anim("Victory", 0.12, true)
 
 
 func _physics_process(delta: float) -> void:
@@ -130,28 +362,98 @@ func _physics_process(delta: float) -> void:
 	_melee_timer = maxf(0.0, _melee_timer - delta)
 	_throw_timer = maxf(0.0, _throw_timer - delta)
 	_hazard_invuln = maxf(0.0, _hazard_invuln - delta)
+	_action_lock_timer = maxf(0.0, _action_lock_timer - delta)
+	_turn_anim_timer = maxf(0.0, _turn_anim_timer - delta)
 
-	var input_vec := _read_move_input()
-	if input_vec.length() > 0.05:
-		_facing = input_vec.normalized()
-		var target_yaw := atan2(-_facing.x, -_facing.z)
-		rotation.y = lerp_angle(rotation.y, target_yaw, minf(1.0, delta * 14.0))
+	if _is_victory:
+		velocity.x = move_toward(velocity.x, 0.0, 18.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, 18.0 * delta)
+		if not is_on_floor():
+			velocity.y -= 20.0 * delta
+		move_and_slide()
+		return
 
+	var raw_input := _read_raw_move_input()
+	var is_tps := _is_third_person_camera_active()
+	var input_vec := _transform_input_to_world(raw_input, is_tps)
+	var is_sprinting := _read_sprint_pressed() and carried_candies == 0
+	_is_crouching = _read_crouch_pressed() and is_on_floor() and carried_candies == 0
+	_is_blocking = _read_block_pressed() and is_on_floor() and carried_candies == 0 and _action_lock_timer <= 0.0
+
+	# Coyote time & Jump buffering (Game Feel)
+	if is_on_floor():
+		_coyote_timer = coyote_time_max
+	else:
+		_coyote_timer = maxf(0.0, _coyote_timer - delta)
+
+	var jump_now := _read_jump_pressed()
+	if jump_now and not _jump_was_pressed:
+		_jump_buffer_timer = jump_buffer_max
+	else:
+		_jump_buffer_timer = maxf(0.0, _jump_buffer_timer - delta)
+	_jump_was_pressed = jump_now
+
+	# Orientación suave mediante Slerp (en bloqueo mantiene el torso hacia la cámara)
+	var moving_backward := false
+	if _is_blocking and is_tps:
+		var cam_fwd := _get_camera_horizontal_forward()
+		if cam_fwd.length_squared() > 0.01:
+			_facing = cam_fwd
+			_slerp_yaw_toward(_facing, delta, rotation_speed * 1.15)
+		if input_vec.length() > 0.05:
+			moving_backward = input_vec.normalized().dot(_facing) < -0.35
+	elif input_vec.length() > 0.05:
+		if _is_blocking:
+			moving_backward = input_vec.normalized().dot(_facing) < -0.35
+		else:
+			_facing = input_vec.normalized()
+			var target_yaw := atan2(-_facing.x, -_facing.z)
+			var yaw_diff := wrapf(target_yaw - rotation.y, -PI, PI)
+			if absf(yaw_diff) > 1.35 and Vector2(velocity.x, velocity.z).length() < 1.8:
+				_turn_dir = -1 if yaw_diff > 0.0 else 1
+				_turn_anim_timer = 0.22
+			_slerp_yaw_toward(_facing, delta, rotation_speed)
+
+	# Gravedad y salto con Coyote Time + Jump Buffer
+	var jumped_this_frame := false
 	if not is_on_floor():
-		velocity.y -= 20.0 * delta
-	elif _read_jump_pressed():
+		var grav_mult := 1.28 if velocity.y < 0.0 else 1.0
+		velocity.y -= 20.0 * grav_mult * delta
+	if _jump_buffer_timer > 0.0 and _coyote_timer > 0.0 and not _is_crouching:
 		velocity.y = jump_velocity
+		_coyote_timer = 0.0
+		_jump_buffer_timer = 0.0
+		jumped_this_frame = true
 
-	# Velocidad ligeramente más pesada si cargas muchos dulces
+	# Inercia, aceleración y frenado suave (evita sensación rígida y jitter)
+	var safe_sprint := sprint_multiplier if sprint_multiplier > 0.1 else 1.32
+	var safe_crouch := crouch_multiplier if crouch_multiplier > 0.1 else 0.52
 	var weight_factor := maxf(0.72, 1.0 - float(carried_candies) * 0.03)
-	var desired_horiz := input_vec * (move_speed * weight_factor) + _knockback_vel
-	velocity.x = desired_horiz.x
-	velocity.z = desired_horiz.z
+	var speed_mult := 1.0
+	if _is_crouching:
+		speed_mult = safe_crouch
+	elif _is_blocking:
+		speed_mult = 0.55
+	elif is_sprinting:
+		speed_mult = safe_sprint
+
+	var target_horiz := input_vec * (move_speed * weight_factor * speed_mult)
+	var accel_rate := ground_accel if is_on_floor() else air_accel
+	var decel_rate := ground_decel if is_on_floor() else air_decel
+	var rate := accel_rate if input_vec.length() > 0.05 else decel_rate
+
+	var cur_horiz := Vector2(velocity.x, velocity.z)
+	var next_horiz := cur_horiz.move_toward(Vector2(target_horiz.x, target_horiz.z), rate * delta)
+	velocity.x = next_horiz.x + _knockback_vel.x
+	velocity.z = next_horiz.y + _knockback_vel.z
 	_knockback_vel = _knockback_vel.move_toward(Vector3.ZERO, 24.0 * delta)
+
+	# Step offset: subir pequeños desniveles sin atascarse
+	if is_on_floor() and input_vec.length() > 0.05:
+		_try_step_up(input_vec, delta)
 
 	move_and_slide()
 
-	# Checar colisión con obstáculos de peligro (PatrolHazard / HazardObstacle)
 	if _hazard_invuln <= 0.0:
 		for i in range(get_slide_collision_count()):
 			var col := get_slide_collision(i)
@@ -165,34 +467,180 @@ func _physics_process(delta: float) -> void:
 				_hazard_invuln = 0.9
 				break
 
-	if _read_throw_pressed() and _throw_timer <= 0.0:
+	if _read_throw_pressed() and _throw_timer <= 0.0 and carried_candies > 0:
 		_throw_candy()
-
-	if _read_melee_pressed() and _melee_timer <= 0.0:
+	elif _read_melee_pressed() and _melee_timer <= 0.0 and carried_candies == 0:
 		_perform_melee()
 
+	_update_locomotion_animation(jumped_this_frame, is_sprinting, moving_backward)
+	_prev_yaw = rotation.y
 
-func _read_move_input() -> Vector3:
+
+func _update_locomotion_animation(jumped_this_frame: bool, is_sprinting: bool, moving_backward: bool) -> void:
+	if _anim_player == null:
+		return
+
+	if jumped_this_frame:
+		_anim_player.speed_scale = 1.0
+		_action_lock_timer = 0.28
+		play_anim("Jump", 0.08, true)
+		return
+
+	if _action_lock_timer > 0.0:
+		_anim_player.speed_scale = 1.0
+		return
+
+	if not is_on_floor():
+		_anim_player.speed_scale = 1.0
+		if velocity.y < -0.5 or _current_anim != "Jump":
+			play_anim("Fall", 0.14)
+		return
+
+	var horiz_speed := Vector2(velocity.x, velocity.z).length()
+
+	if carried_candies > 0:
+		if horiz_speed > 0.6:
+			_anim_player.speed_scale = clampf(horiz_speed / 8.5, 0.75, 1.45)
+			play_anim("Carry_Walk", 0.14)
+		else:
+			_anim_player.speed_scale = 1.0
+			play_anim("Carry_Idle", 0.16)
+		return
+
+	if _is_blocking:
+		if moving_backward and horiz_speed > 0.4:
+			_anim_player.speed_scale = clampf(horiz_speed / 6.0, 0.75, 1.3)
+			play_anim("Walk_Back", 0.12)
+		else:
+			_anim_player.speed_scale = 1.0
+			play_anim("Block_Staff", 0.10)
+		return
+
+	if _is_crouching:
+		_anim_player.speed_scale = 1.0
+		play_anim("Crouch", 0.14)
+		return
+
+	if _turn_anim_timer > 0.0 and horiz_speed < 1.8:
+		_anim_player.speed_scale = 1.0
+		play_anim("Turn_Left" if _turn_dir < 0 else "Turn_Right", 0.10)
+		return
+
+	if horiz_speed > 0.6:
+		if moving_backward:
+			_anim_player.speed_scale = clampf(horiz_speed / 6.5, 0.75, 1.3)
+			play_anim("Walk_Back", 0.12)
+		elif is_sprinting or horiz_speed > move_speed * 1.08:
+			_anim_player.speed_scale = clampf(horiz_speed / 10.5, 0.85, 1.40)
+			play_anim("Run", 0.12)
+		else:
+			_anim_player.speed_scale = clampf(horiz_speed / 7.5, 0.75, 1.30)
+			play_anim("Walk", 0.14)
+	else:
+		_anim_player.speed_scale = 1.0
+		play_anim("Idle", 0.18)
+
+
+func _slerp_yaw_toward(dir: Vector3, delta: float, turn_speed: float) -> void:
+	var target_yaw := atan2(-dir.x, -dir.z)
+	var current_quat := Quaternion(Vector3.UP, rotation.y)
+	var target_quat := Quaternion(Vector3.UP, target_yaw)
+	var t := 1.0 - exp(-turn_speed * delta)
+	var blended := current_quat.slerp(target_quat, t)
+	rotation.y = blended.get_euler().y
+
+
+func _try_step_up(move_dir: Vector3, delta: float) -> void:
+	var motion := Vector3(move_dir.x, 0.0, move_dir.z).normalized() * maxf(0.18, Vector2(velocity.x, velocity.z).length() * delta * 1.5)
+	if not test_move(global_transform, motion):
+		return
+	var raised_transform := global_transform
+	raised_transform.origin.y += step_height
+	if not test_move(raised_transform, motion):
+		global_position.y += step_height
+		velocity.y = maxf(velocity.y, 0.0)
+
+
+func _is_third_person_camera_active() -> bool:
+	var scene := get_tree().current_scene
+	if scene != null and scene.has_method("is_third_person_active"):
+		return bool(scene.is_third_person_active())
+	var cam := get_viewport().get_camera_3d()
+	return cam != null and cam.name == "ThirdPersonCamera3D"
+
+
+func _get_camera_horizontal_forward() -> Vector3:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return Vector3.FORWARD
+	var fwd := -cam.global_transform.basis.z
+	fwd.y = 0.0
+	return fwd.normalized() if fwd.length_squared() > 0.0001 else Vector3.FORWARD
+
+
+func _read_raw_move_input() -> Vector2:
 	var x := 0.0
-	var z := 0.0
+	var y := 0.0
 	if player_id == 1:
 		if Input.is_key_pressed(KEY_A): x -= 1.0
 		if Input.is_key_pressed(KEY_D): x += 1.0
-		if Input.is_key_pressed(KEY_W): z -= 1.0
-		if Input.is_key_pressed(KEY_S): z += 1.0
+		if Input.is_key_pressed(KEY_W): y -= 1.0
+		if Input.is_key_pressed(KEY_S): y += 1.0
 	else:
 		if Input.is_key_pressed(KEY_LEFT): x -= 1.0
 		if Input.is_key_pressed(KEY_RIGHT): x += 1.0
-		if Input.is_key_pressed(KEY_UP): z -= 1.0
-		if Input.is_key_pressed(KEY_DOWN): z += 1.0
-	var v := Vector3(x, 0.0, z)
+		if Input.is_key_pressed(KEY_UP): y -= 1.0
+		if Input.is_key_pressed(KEY_DOWN): y += 1.0
+	var v := Vector2(x, y)
 	return v.normalized() if v.length() > 1.0 else v
+
+
+func _transform_input_to_world(raw: Vector2, use_camera_relative: bool) -> Vector3:
+	if raw.length_squared() < 0.0001:
+		return Vector3.ZERO
+	if not use_camera_relative:
+		return Vector3(raw.x, 0.0, raw.y)
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return Vector3(raw.x, 0.0, raw.y)
+	var fwd := -cam.global_transform.basis.z
+	fwd.y = 0.0
+	if fwd.length_squared() < 0.0001:
+		fwd = Vector3.FORWARD
+	else:
+		fwd = fwd.normalized()
+	var right := cam.global_transform.basis.x
+	right.y = 0.0
+	if right.length_squared() < 0.0001:
+		right = Vector3.RIGHT
+	else:
+		right = right.normalized()
+	var world_vec := (right * raw.x) + (fwd * (-raw.y))
+	return world_vec.normalized() if world_vec.length() > 1.0 else world_vec
 
 
 func _read_jump_pressed() -> bool:
 	if player_id == 1:
 		return Input.is_key_pressed(KEY_SPACE)
 	return Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_KP_ENTER)
+
+
+func _read_sprint_pressed() -> bool:
+	if player_id == 1:
+		return Input.is_key_pressed(KEY_SHIFT)
+	return Input.is_key_pressed(KEY_N)
+
+
+func _read_crouch_pressed() -> bool:
+	if player_id == 1:
+		return Input.is_key_pressed(KEY_C) or Input.is_key_pressed(KEY_CTRL)
+	return Input.is_key_pressed(KEY_M)
+
+
+func _read_block_pressed() -> bool:
+	if player_id == 1:
+		return Input.is_key_pressed(KEY_F)
+	return Input.is_key_pressed(KEY_COMMA)
 
 
 func _read_throw_pressed() -> bool:
@@ -219,20 +667,36 @@ func try_collect_candy() -> bool:
 func _update_scale() -> void:
 	var s := 1.0 + float(carried_candies) * scale_per_candy
 	scale = Vector3(s, s, s)
+	if _carried_visual != null:
+		_carried_visual.visible = carried_candies > 0
+		var b_scale := 0.85 + float(carried_candies) * 0.12
+		_carried_visual.scale = Vector3.ONE * minf(b_scale, 1.8)
 
 
 func _throw_candy() -> void:
 	if carried_candies <= 0:
 		return
+	var load_before := carried_candies
+	var throw_anim := "Throw_Light"
+	var lock_dur := 0.48
+	if load_before >= 6:
+		throw_anim = "Throw_Heavy"
+		lock_dur = 0.95
+	elif load_before >= 3:
+		throw_anim = "Throw_Medium"
+		lock_dur = 0.68
+
 	carried_candies -= 1
-	_throw_timer = throw_cooldown
+	_throw_timer = maxf(throw_cooldown, lock_dur * 0.85)
+	_action_lock_timer = lock_dur
+	play_anim(throw_anim, 0.08, true)
+
 	_update_scale()
 	candies_changed.emit(player_id, team, carried_candies)
 
-	var start_pos := global_position + Vector3(0.0, 1.45 * scale.y, 0.0) + _facing * 0.7
+	var start_pos := global_position + Vector3(0.0, 1.25 * scale.y, 0.0) + _facing * 0.75
 	var launch_vel := _facing * 15.0 + Vector3(0.0, 7.5, 0.0)
 
-	# Auto-apuntado parabólico hacia la piñata de la escena
 	var pinata := get_tree().current_scene.get_node_or_null("Pinata_Objective") as Node3D
 	if pinata == null:
 		pinata = get_tree().current_scene.get_node_or_null("PinataSystem/PinataTrack/PinataFollower/PinataBody") as Node3D
@@ -255,12 +719,16 @@ func _throw_candy() -> void:
 
 func _perform_melee() -> void:
 	_melee_timer = melee_cooldown
-	# Pequeña animación visual de embestida
-	var vis := get_node_or_null("Visual") as Node3D
-	if vis != null:
-		var tw := create_tween()
-		tw.tween_property(vis, "position:z", -0.35, 0.08)
-		tw.tween_property(vis, "position:z", 0.0, 0.14)
+	_action_lock_timer = 0.62
+	play_anim("Attack_Staff", 0.08, true)
+
+	# Si no hay AnimationPlayer (Diablito), conserva la embestida visual simple
+	if _anim_player == null:
+		var vis := get_node_or_null("Visual") as Node3D
+		if vis != null:
+			var tw := create_tween()
+			tw.tween_property(vis, "position:z", -0.35, 0.08)
+			tw.tween_property(vis, "position:z", 0.0, 0.14)
 
 	for other in get_tree().get_nodes_in_group("players"):
 		if other == self:
@@ -282,9 +750,11 @@ func drop_candy(amount: int = 2) -> void:
 func take_hit(impulse: Vector3, drop_amount: int) -> void:
 	if _hazard_invuln > 0.0 and drop_amount <= 0:
 		return
-	_knockback_vel = impulse
-	velocity.y = maxf(velocity.y, 3.8)
-	var dropped := mini(carried_candies, drop_amount)
+	var block_mult := 0.30 if _is_blocking else 1.0
+	_knockback_vel = impulse * block_mult
+	velocity.y = maxf(velocity.y, 3.8 * block_mult)
+	var eff_drop := 0 if _is_blocking else drop_amount
+	var dropped := mini(carried_candies, eff_drop)
 	if dropped > 0:
 		carried_candies -= dropped
 		_update_scale()

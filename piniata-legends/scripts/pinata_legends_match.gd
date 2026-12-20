@@ -17,14 +17,40 @@ signal match_ended(winner_team: String, message: String)
 
 @export var base_pastorcitos_pos: Vector3 = Vector3(-32.5, 2.5, 15.0)
 @export var base_diablitos_pos: Vector3 = Vector3(32.5, 2.5, -15.0)
+@export var tps_follow_distance: float = 4.6
+@export var tps_follow_height: float = 1.65
+@export var tps_shoulder_offset: float = 0.45
+@export var tps_lag_speed: float = 12.0
+@export var tps_rot_lag_speed: float = 16.0
+@export var tps_mouse_sensitivity: float = 0.0028
+@export var tps_auto_orbit_speed: float = 0.85
+@export var tps_base_fov: float = 60.0
+@export var tps_sprint_fov: float = 68.0
 
 @onready var pinata: Node3D = $Pinata_Objective
 @onready var match_timer: Timer = $MatchTimer
 @onready var base_goal_blue: Area3D = $Bases/Base_Pastorcitos/BaseGoalZone_Blue
 @onready var base_goal_red: Area3D = $Bases/Base_Diablitos/BaseGoalZone_Red
+@onready var overview_camera: Camera3D = $OverviewCamera3D
 
 var current_score: float = 0.0 # < 0: Pastorcitos (Azul), > 0: Diablitos (Rojo)
 var match_active: bool = true
+
+var _tps_pivot: Node3D = null
+var _tps_spring_arm: SpringArm3D = null
+var _tps_camera: Camera3D = null
+var _camera_target: Node3D = null
+var _camera_mode: String = "isometric" # "isometric" | "blue" | "red"
+var _tps_yaw: float = 0.0
+var _tps_pitch: float = -0.30
+var _tps_yaw_smooth: float = 0.0
+var _tps_pitch_smooth: float = -0.30
+var _tps_mouse_delta: Vector2 = Vector2.ZERO
+var _tps_recenter_active: bool = false
+var _tps_recenter_target_yaw: float = 0.0
+var _tps_mouse_captured: bool = false
+var _blue_player: Node3D = null
+var _red_player: Node3D = null
 
 var _spawn_markers: Array[Marker3D] = []
 var _active_slot_candies: Dictionary = {}
@@ -65,6 +91,7 @@ func _ready() -> void:
 		base_goal_red.body_entered.connect(_on_red_goal_entered)
 
 	_connect_players()
+	_setup_cameras()
 	_collect_spawn_markers()
 	_spawn_initial_candies()
 
@@ -76,10 +103,240 @@ func _connect_players() -> void:
 	if players_node == null:
 		return
 	for child in players_node.get_children():
+		if child.get("team") == "pastorcitos":
+			_blue_player = child as Node3D
+		elif child.get("team") == "diablitos":
+			_red_player = child as Node3D
 		if child.has_signal("candies_changed") and not child.candies_changed.is_connected(_on_player_candies_changed):
 			child.candies_changed.connect(_on_player_candies_changed)
 		if child.has_signal("candies_dropped") and not child.candies_dropped.is_connected(_on_player_candies_dropped):
 			child.candies_dropped.connect(_on_player_candies_dropped)
+
+
+func _setup_cameras() -> void:
+	# Reutilizar o crear el pivote orbital + SpringArm3D para resolución de colisiones
+	_tps_pivot = get_node_or_null("ThirdPersonPivot") as Node3D
+	if _tps_pivot == null:
+		_tps_pivot = Node3D.new()
+		_tps_pivot.name = "ThirdPersonPivot"
+		add_child(_tps_pivot)
+
+	_tps_spring_arm = _tps_pivot.get_node_or_null("SpringArm3D") as SpringArm3D
+	if _tps_spring_arm == null:
+		_tps_spring_arm = SpringArm3D.new()
+		_tps_spring_arm.name = "SpringArm3D"
+		_tps_pivot.add_child(_tps_spring_arm)
+
+	var arm_shape := SphereShape3D.new()
+	arm_shape.radius = 0.28
+	_tps_spring_arm.shape = arm_shape
+	_tps_spring_arm.spring_length = tps_follow_distance
+	_tps_spring_arm.collision_mask = 1
+	_tps_spring_arm.margin = 0.15
+
+	# Excluir los CollisionObject3D de ambos jugadores del raycast de la cámara
+	for p in [_blue_player, _red_player]:
+		if p != null and p is CollisionObject3D:
+			_tps_spring_arm.add_excluded_object((p as CollisionObject3D).get_rid())
+
+	# Mover ThirdPersonCamera3D dentro del SpringArm3D si estaba en la raíz
+	var existing_cam := get_node_or_null("ThirdPersonCamera3D") as Camera3D
+	if existing_cam != null and existing_cam.get_parent() != _tps_spring_arm:
+		existing_cam.get_parent().remove_child(existing_cam)
+		_tps_spring_arm.add_child(existing_cam)
+	elif existing_cam == null:
+		existing_cam = _tps_spring_arm.get_node_or_null("ThirdPersonCamera3D") as Camera3D
+		if existing_cam == null:
+			existing_cam = Camera3D.new()
+			existing_cam.name = "ThirdPersonCamera3D"
+			_tps_spring_arm.add_child(existing_cam)
+
+	_tps_camera = existing_cam
+	_tps_camera.position = Vector3.ZERO
+	_tps_camera.rotation = Vector3.ZERO
+	_tps_camera.fov = tps_base_fov
+	_tps_camera.near = 0.1
+	_tps_camera.far = 220.0
+	set_camera_mode("isometric")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if Engine.is_editor_hint():
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_F1:
+				set_camera_mode("blue")
+			KEY_F2:
+				set_camera_mode("red")
+			KEY_F3:
+				set_camera_mode("isometric")
+			KEY_V:
+				if _camera_mode != "isometric":
+					_recenter_tps_camera()
+			KEY_ESCAPE:
+				if _camera_mode != "isometric":
+					_set_mouse_captured(not _tps_mouse_captured)
+	elif _camera_mode != "isometric":
+		if event is InputEventMouseButton:
+			if event.button_index == MOUSE_BUTTON_LEFT and event.pressed and not _tps_mouse_captured:
+				_set_mouse_captured(true)
+			elif event.button_index == MOUSE_BUTTON_MIDDLE and event.pressed:
+				_recenter_tps_camera()
+			elif event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
+				tps_follow_distance = clampf(tps_follow_distance - 0.45, 2.8, 8.5)
+			elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
+				tps_follow_distance = clampf(tps_follow_distance + 0.45, 2.8, 8.5)
+		elif event is InputEventMouseMotion:
+			if _tps_mouse_captured or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+				_tps_mouse_delta += event.relative
+				_tps_recenter_active = false
+
+
+func _set_mouse_captured(captured: bool) -> void:
+	_tps_mouse_captured = captured
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if captured else Input.MOUSE_MODE_VISIBLE
+
+
+func _recenter_tps_camera() -> void:
+	if _camera_target == null:
+		return
+	var forward_dir := -_camera_target.global_transform.basis.z
+	forward_dir.y = 0.0
+	if forward_dir.length_squared() > 0.001:
+		forward_dir = forward_dir.normalized()
+		_tps_recenter_target_yaw = atan2(-forward_dir.x, -forward_dir.z)
+		_tps_recenter_active = true
+
+
+func is_third_person_active() -> bool:
+	return _camera_mode != "isometric"
+
+
+func get_camera_mode() -> String:
+	return _camera_mode
+
+
+func set_camera_mode(mode: String) -> void:
+	_camera_mode = mode
+	_tps_mouse_delta = Vector2.ZERO
+	_tps_recenter_active = false
+	if mode == "blue" and _blue_player != null and _tps_camera != null:
+		_camera_target = _blue_player
+		_init_tps_angles_for_target(_camera_target)
+		_snap_tps_camera_to_target()
+		_tps_camera.current = true
+		if overview_camera != null:
+			overview_camera.current = false
+		_set_mouse_captured(true)
+	elif mode == "red" and _red_player != null and _tps_camera != null:
+		_camera_target = _red_player
+		_init_tps_angles_for_target(_camera_target)
+		_snap_tps_camera_to_target()
+		_tps_camera.current = true
+		if overview_camera != null:
+			overview_camera.current = false
+		_set_mouse_captured(true)
+	else:
+		_camera_mode = "isometric"
+		_camera_target = null
+		if overview_camera != null:
+			overview_camera.current = true
+		if _tps_camera != null:
+			_tps_camera.current = false
+		_set_mouse_captured(false)
+
+
+func _init_tps_angles_for_target(target: Node3D) -> void:
+	var forward_dir := -target.global_transform.basis.z
+	forward_dir.y = 0.0
+	if forward_dir.length_squared() < 0.001:
+		forward_dir = Vector3.FORWARD
+	else:
+		forward_dir = forward_dir.normalized()
+	_tps_yaw = atan2(-forward_dir.x, -forward_dir.z)
+	_tps_pitch = -0.30
+	_tps_yaw_smooth = _tps_yaw
+	_tps_pitch_smooth = _tps_pitch
+
+
+func _compute_tps_pivot_pos(target: Node3D, yaw: float) -> Vector3:
+	var scale_y := maxf(1.0, target.scale.y)
+	var is_blocking := bool(target.get("_is_blocking")) if target.get("_is_blocking") != null else false
+	var shoulder_mult := 1.45 if is_blocking else 1.0
+	var right_vec := Vector3(cos(yaw), 0.0, -sin(yaw))
+	return target.global_position + Vector3(0.0, tps_follow_height * scale_y, 0.0) + right_vec * (tps_shoulder_offset * shoulder_mult * scale_y)
+
+
+func _snap_tps_camera_to_target() -> void:
+	if _tps_pivot == null or _camera_target == null:
+		return
+	_tps_pivot.global_position = _compute_tps_pivot_pos(_camera_target, _tps_yaw)
+	_tps_pivot.rotation = Vector3(_tps_pitch, _tps_yaw, 0.0)
+	_tps_pivot.reset_physics_interpolation()
+	if _tps_spring_arm != null:
+		_tps_spring_arm.spring_length = tps_follow_distance * maxf(1.0, _camera_target.scale.y)
+
+
+func _update_tps_camera(delta: float) -> void:
+	if _tps_pivot == null or _tps_camera == null or _camera_target == null or not is_instance_valid(_camera_target):
+		return
+	if _camera_mode == "isometric":
+		return
+
+	# 1. Aplicar rotación del mouse acumulada en este tick de física (cero stutter)
+	if _tps_mouse_delta.length_squared() > 0.0:
+		_tps_yaw -= _tps_mouse_delta.x * tps_mouse_sensitivity
+		_tps_pitch = clampf(_tps_pitch - _tps_mouse_delta.y * tps_mouse_sensitivity, -1.05, 0.28)
+		_tps_mouse_delta = Vector2.ZERO
+	elif _tps_recenter_active:
+		_tps_yaw = lerp_angle(_tps_yaw, _tps_recenter_target_yaw, 1.0 - exp(-10.0 * delta))
+		_tps_pitch = lerpf(_tps_pitch, -0.30, 1.0 - exp(-8.0 * delta))
+		if absf(wrapf(_tps_yaw - _tps_recenter_target_yaw, -PI, PI)) < 0.02:
+			_tps_recenter_active = false
+	else:
+		# Reorientación asistida sutil al caminar lateralmente sin mover el mouse
+		var strafe_input := 0.0
+		if _camera_mode == "blue":
+			if Input.is_key_pressed(KEY_A): strafe_input -= 1.0
+			if Input.is_key_pressed(KEY_D): strafe_input += 1.0
+		elif _camera_mode == "red":
+			if Input.is_key_pressed(KEY_LEFT): strafe_input -= 1.0
+			if Input.is_key_pressed(KEY_RIGHT): strafe_input += 1.0
+		if absf(strafe_input) > 0.05:
+			_tps_yaw -= strafe_input * tps_auto_orbit_speed * delta
+
+	# 2. Suavizado exponencial de rotación y posición del pivote (lag cinematográfico sin jitter)
+	var rot_t := 1.0 - exp(-tps_rot_lag_speed * delta)
+	_tps_yaw_smooth = lerp_angle(_tps_yaw_smooth, _tps_yaw, rot_t)
+	_tps_pitch_smooth = lerpf(_tps_pitch_smooth, _tps_pitch, rot_t)
+	_tps_pivot.rotation = Vector3(_tps_pitch_smooth, _tps_yaw_smooth, 0.0)
+
+	var pos_t := 1.0 - exp(-tps_lag_speed * delta)
+	var desired_pivot := _compute_tps_pivot_pos(_camera_target, _tps_yaw_smooth)
+	_tps_pivot.global_position = _tps_pivot.global_position.lerp(desired_pivot, pos_t)
+
+	# 3. Encuadre dinámico (FOV y distancia del SpringArm según velocidad / bloqueo / caída)
+	var scale_y := maxf(1.0, _camera_target.scale.y)
+	var target_vel := Vector3.ZERO
+	if _camera_target is CharacterBody3D:
+		target_vel = (_camera_target as CharacterBody3D).velocity
+	var horiz_speed := Vector2(target_vel.x, target_vel.z).length()
+	var is_blocking := bool(_camera_target.get("_is_blocking")) if _camera_target.get("_is_blocking") != null else false
+
+	var target_fov := tps_base_fov
+	var target_dist := tps_follow_distance * scale_y
+	if is_blocking:
+		target_fov = tps_base_fov - 6.0
+		target_dist = tps_follow_distance * 0.72 * scale_y
+	elif horiz_speed > 8.6 or target_vel.y < -3.0:
+		target_fov = tps_sprint_fov
+		target_dist = tps_follow_distance * 1.14 * scale_y
+
+	var frame_t := 1.0 - exp(-7.0 * delta)
+	_tps_camera.fov = lerpf(_tps_camera.fov, target_fov, frame_t)
+	if _tps_spring_arm != null:
+		_tps_spring_arm.spring_length = lerpf(_tps_spring_arm.spring_length, target_dist, frame_t)
 
 
 func _collect_spawn_markers() -> void:
@@ -140,6 +397,12 @@ func _on_player_candies_changed(p_id: int, _team: String, count: int) -> void:
 		_p1_label.text = "J1 PASTORCITO (Azul)\nDulces: %d" % count
 	elif p_id == 2 and _p2_label != null:
 		_p2_label.text = "J2 DIABLITO (Rojo)\nDulces: %d" % count
+
+
+func _physics_process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
+	_update_tps_camera(delta)
 
 
 func _process(delta: float) -> void:
@@ -223,6 +486,11 @@ func _end_match(winner_team: String, winner_message: String) -> void:
 	if _banner_panel != null and _banner_label != null:
 		_banner_label.text = winner_message
 		_banner_panel.visible = true
+	var players_node := get_node_or_null("Players")
+	if players_node != null:
+		for child in players_node.get_children():
+			if child.has_method("play_victory") and child.get("team") == winner_team:
+				child.play_victory()
 	print("FIN DE PARTIDA: ", winner_message)
 	match_ended.emit(winner_team, winner_message)
 
@@ -284,7 +552,7 @@ func _setup_hud() -> void:
 	controls.offset_top = -34.0
 	controls.offset_bottom = -8.0
 	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	controls.text = "J1 Pastorcito: WASD Mover | Espacio Saltar | E Lanzar Dulce | Q Golpear   •   J2 Diablito: Flechas Mover | Enter Saltar | K Lanzar Dulce | L Golpear"
+	controls.text = "J1: WASD | Shift Correr | C Agachar | F Bloquear | Esp Saltar | E Lanzar | Q Bastón  •  F1 Azul | F2 Rojo | F3 Iso | Mouse Girar | V Centrar"
 	controls.add_theme_font_size_override("font_size", 14)
 	hud.add_child(controls)
 
