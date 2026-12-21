@@ -18,6 +18,11 @@ class_name Player
 
 @export var base: Base
 
+@onready var resortera: Resortera = $Resortera
+
+
+
+
 func _physics_process(delta: float) -> void:
 	
 	# --- Gravedad ---

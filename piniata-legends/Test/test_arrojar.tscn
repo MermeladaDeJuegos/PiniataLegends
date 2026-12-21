@@ -1,0 +1,81 @@
+[gd_scene format=3 uid="uid://dvoepmk1vetch"]
+
+[ext_resource type="Script" uid="uid://bhdojsxklnf0m" path="res://Test/test_arrojar.gd" id="1_v30a3"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_v30a3"]
+sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+ground_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+
+[sub_resource type="Sky" id="Sky_bvcqo"]
+sky_material = SubResource("ProceduralSkyMaterial_v30a3")
+
+[sub_resource type="Environment" id="Environment_20xd1"]
+background_mode = 2
+sky = SubResource("Sky_bvcqo")
+glow_enabled = true
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_v5fmx"]
+bounce = 0.39
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_v30a3"]
+
+[sub_resource type="SphereMesh" id="SphereMesh_dgkkq"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_bvcqo"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pclwp"]
+shading_mode = 0
+albedo_color = Color(0, 1, 0, 1)
+
+[node name="TestArrojar" type="Node3D" unique_id=362178147]
+script = ExtResource("1_v30a3")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=400521261]
+environment = SubResource("Environment_20xd1")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=555816303]
+transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
+shadow_enabled = true
+
+[node name="Ball" type="RigidBody3D" parent="." unique_id=560341118]
+physics_material_override = SubResource("PhysicsMaterial_v5fmx")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ball" unique_id=1489603619]
+shape = SubResource("BoxShape3D_v30a3")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Ball" unique_id=1320330500]
+mesh = SubResource("SphereMesh_dgkkq")
+
+[node name="Target" type="MeshInstance3D" parent="." unique_id=536314937]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -16.361067)
+mesh = SubResource("BoxMesh_bvcqo")
+
+[node name="TrajectoryLine" type="MeshInstance3D" parent="." unique_id=100172151]
+material_override = SubResource("StandardMaterial3D_pclwp")
+
+[node name="UI" type="Control" parent="." unique_id=1003494225]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="LaunchButton" type="Button" parent="UI" unique_id=1486608647]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -35.5
+offset_right = 35.5
+offset_bottom = 31.0
+grow_horizontal = 2
+text = "¡FUEGO!"
+
+[node name="Piso" type="CSGBox3D" parent="." unique_id=1532634500]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
+use_collision = true
+size = Vector3(50, 1, 50)
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=378762320]
+transform = Transform3D(1, 0, 0, 0, 0.9543528, 0.29868165, 0, -0.29868165, 0.9543528, 0, 18.789902, 25.074215)

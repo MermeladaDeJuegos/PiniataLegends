@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://dbb0qb8i6f2lm" path="res://Player/player.tscn" id="1_mmdl8"]
 [ext_resource type="PackedScene" uid="uid://dw3he7cq74j2c" path="res://Bases/base.tscn" id="2_5vrrr"]
 [ext_resource type="PackedScene" uid="uid://dv8ndcetdm20r" path="res://Piniata/golem_piniata.tscn" id="3_68o3t"]
+[ext_resource type="PackedScene" uid="uid://d15t56mgcmryp" path="res://Dulces/dulce_recolecta.tscn" id="4_l7mxk"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_m7hud"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -16,7 +17,7 @@ background_mode = 2
 sky = SubResource("Sky_mmdl8")
 glow_enabled = true
 
-[node name="TestLevel" type="Node3D" unique_id=293104319]
+[node name="TestLevel" type="Node3D" unique_id=293104319 groups=["Nivel"]]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1814457180]
 environment = SubResource("Environment_5vrrr")
@@ -47,3 +48,23 @@ Equipo_Seleccionado = 1
 [node name="GolemPiniata" parent="." unique_id=1126266627 node_paths=PackedStringArray("bases") instance=ExtResource("3_68o3t")]
 transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 0.6265545, 2.0557995, -19.200089)
 bases = [NodePath("../BaseRojo"), NodePath("../BaseAzul")]
+
+[node name="Dulces" type="Node" parent="." unique_id=398658750]
+
+[node name="DulceRecolecta" parent="Dulces" unique_id=1333659672 instance=ExtResource("4_l7mxk")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -7.402401)
+
+[node name="DulceRecolecta2" parent="Dulces" unique_id=2057016444 instance=ExtResource("4_l7mxk")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.004797, 1, 0)
+
+[node name="DulceRecolecta3" parent="Dulces" unique_id=2024849287 instance=ExtResource("4_l7mxk")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 22.75132)
+
+[node name="DulceRecolecta4" parent="Dulces" unique_id=1182829843 instance=ExtResource("4_l7mxk")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.33027, 1, 0)
+
+[node name="DulceRecolecta5" parent="Dulces" unique_id=1898552840 instance=ExtResource("4_l7mxk")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.966198, 1, -12.235325)
+
+[node name="DulceRecolecta6" parent="Dulces" unique_id=892483566 instance=ExtResource("4_l7mxk")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.303444, 1, 21.33023)

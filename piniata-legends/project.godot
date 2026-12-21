@@ -24,6 +24,11 @@ GameSettings="*uid://dnuglyg8nhh5p"
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[global_group]
+
+Player=""
+Nivel=""
+
 [gui]
 
 common/auto_focus_strategy=1

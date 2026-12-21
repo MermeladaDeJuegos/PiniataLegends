@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://dbb0qb8i6f2lm"]
 
 [ext_resource type="Script" uid="uid://dp8tf2cyeanxs" path="res://Player/player.gd" id="1_l8h54"]
+[ext_resource type="PackedScene" uid="uid://b2qxx0gn02yp1" path="res://Player/Resortera/resortera.tscn" id="2_4ntmi"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_5vrrr"]
 
@@ -25,3 +26,6 @@ mesh = SubResource("CapsuleMesh_mmdl8")
 [node name="Visor" type="MeshInstance3D" parent="." unique_id=1462081873]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0.5)
 mesh = SubResource("BoxMesh_l8h54")
+
+[node name="Resortera" parent="." unique_id=1506346664 groups=["Player"] instance=ExtResource("2_4ntmi")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
