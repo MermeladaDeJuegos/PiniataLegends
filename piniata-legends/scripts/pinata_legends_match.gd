@@ -26,6 +26,14 @@ signal match_ended(winner_team: String, message: String)
 @export var tps_auto_orbit_speed: float = 0.85
 @export var tps_base_fov: float = 60.0
 @export var tps_sprint_fov: float = 68.0
+@export var cenital_zoom_levels: Array[float] = [6.5, 8.8, 11.5, 15.0, 19.5]
+@export var cenital_angle_deg: float = 45.0
+@export var cenital_min_angle_deg: float = 35.0
+@export var cenital_max_angle_deg: float = 70.0
+@export var cenital_angle_speed_deg: float = 40.0
+@export var cenital_follow_speed: float = 12.0
+@export var cenital_zoom_speed: float = 10.0
+@export var cenital_fov: float = 52.0
 
 @onready var pinata: Node3D = $Pinata_Objective
 @onready var match_timer: Timer = $MatchTimer
@@ -39,8 +47,13 @@ var match_active: bool = true
 var _tps_pivot: Node3D = null
 var _tps_spring_arm: SpringArm3D = null
 var _tps_camera: Camera3D = null
+var _cenital_camera: Camera3D = null
+var _cenital_zoom_idx: int = 1
+var _cenital_current_dist: float = 8.8
+var _cenital_angle_smooth: float = 45.0
 var _camera_target: Node3D = null
-var _camera_mode: String = "isometric" # "isometric" | "blue" | "red"
+var _last_focused_player: Node3D = null
+var _camera_mode: String = "isometric" # "isometric" | "blue" | "red" | "cenital"
 var _tps_yaw: float = 0.0
 var _tps_pitch: float = -0.30
 var _tps_yaw_smooth: float = 0.0
@@ -157,6 +170,19 @@ func _setup_cameras() -> void:
 	_tps_camera.fov = tps_base_fov
 	_tps_camera.near = 0.1
 	_tps_camera.far = 220.0
+
+	_cenital_camera = get_node_or_null("CenitalCamera3D") as Camera3D
+	if _cenital_camera == null:
+		_cenital_camera = Camera3D.new()
+		_cenital_camera.name = "CenitalCamera3D"
+		add_child(_cenital_camera)
+	_cenital_camera.fov = cenital_fov
+	_cenital_camera.near = 0.1
+	_cenital_camera.far = 220.0
+	cenital_angle_deg = clampf(cenital_angle_deg, cenital_min_angle_deg, cenital_max_angle_deg)
+	_cenital_angle_smooth = cenital_angle_deg
+	_cenital_camera.rotation_degrees = Vector3(-cenital_angle_deg, 0.0, 0.0)
+	_last_focused_player = _blue_player if _blue_player != null else _red_player
 	set_camera_mode("isometric")
 
 
@@ -171,13 +197,21 @@ func _unhandled_input(event: InputEvent) -> void:
 				set_camera_mode("red")
 			KEY_F3:
 				set_camera_mode("isometric")
+			KEY_F4:
+				set_camera_mode("cenital")
 			KEY_V:
-				if _camera_mode != "isometric":
+				if is_third_person_active():
 					_recenter_tps_camera()
 			KEY_ESCAPE:
-				if _camera_mode != "isometric":
+				if is_third_person_active():
 					_set_mouse_captured(not _tps_mouse_captured)
-	elif _camera_mode != "isometric":
+	elif _camera_mode == "cenital":
+		if event is InputEventMouseButton and event.pressed:
+			if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+				_step_cenital_zoom(-1)
+			elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				_step_cenital_zoom(1)
+	elif is_third_person_active():
 		if event is InputEventMouseButton:
 			if event.button_index == MOUSE_BUTTON_LEFT and event.pressed and not _tps_mouse_captured:
 				_set_mouse_captured(true)
@@ -191,6 +225,22 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _tps_mouse_captured or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 				_tps_mouse_delta += event.relative
 				_tps_recenter_active = false
+
+
+func _step_cenital_zoom(delta_idx: int) -> void:
+	if cenital_zoom_levels.is_empty():
+		return
+	_cenital_zoom_idx = clampi(_cenital_zoom_idx + delta_idx, 0, cenital_zoom_levels.size() - 1)
+
+
+func get_cenital_zoom_level() -> int:
+	return _cenital_zoom_idx
+
+
+func get_cenital_target_height() -> float:
+	if cenital_zoom_levels.is_empty():
+		return 7.5
+	return cenital_zoom_levels[clampi(_cenital_zoom_idx, 0, cenital_zoom_levels.size() - 1)]
 
 
 func _set_mouse_captured(captured: bool) -> void:
@@ -210,7 +260,7 @@ func _recenter_tps_camera() -> void:
 
 
 func is_third_person_active() -> bool:
-	return _camera_mode != "isometric"
+	return _camera_mode == "blue" or _camera_mode == "red"
 
 
 func get_camera_mode() -> String:
@@ -223,20 +273,43 @@ func set_camera_mode(mode: String) -> void:
 	_tps_recenter_active = false
 	if mode == "blue" and _blue_player != null and _tps_camera != null:
 		_camera_target = _blue_player
+		_last_focused_player = _blue_player
 		_init_tps_angles_for_target(_camera_target)
 		_snap_tps_camera_to_target()
 		_tps_camera.current = true
 		if overview_camera != null:
 			overview_camera.current = false
+		if _cenital_camera != null:
+			_cenital_camera.current = false
 		_set_mouse_captured(true)
 	elif mode == "red" and _red_player != null and _tps_camera != null:
 		_camera_target = _red_player
+		_last_focused_player = _red_player
 		_init_tps_angles_for_target(_camera_target)
 		_snap_tps_camera_to_target()
 		_tps_camera.current = true
 		if overview_camera != null:
 			overview_camera.current = false
+		if _cenital_camera != null:
+			_cenital_camera.current = false
 		_set_mouse_captured(true)
+	elif mode == "cenital" and _cenital_camera != null:
+		var focus := _last_focused_player if is_instance_valid(_last_focused_player) else (_blue_player if _blue_player != null else _red_player)
+		if focus != null:
+			_camera_target = focus
+			_last_focused_player = focus
+			_cenital_current_dist = get_cenital_target_height()
+			cenital_angle_deg = clampf(cenital_angle_deg, cenital_min_angle_deg, cenital_max_angle_deg)
+			_cenital_angle_smooth = cenital_angle_deg
+			_snap_cenital_camera_to_target()
+			_cenital_camera.current = true
+			if overview_camera != null:
+				overview_camera.current = false
+			if _tps_camera != null:
+				_tps_camera.current = false
+			_set_mouse_captured(false)
+			return
+		set_camera_mode("isometric")
 	else:
 		_camera_mode = "isometric"
 		_camera_target = null
@@ -244,7 +317,51 @@ func set_camera_mode(mode: String) -> void:
 			overview_camera.current = true
 		if _tps_camera != null:
 			_tps_camera.current = false
+		if _cenital_camera != null:
+			_cenital_camera.current = false
 		_set_mouse_captured(false)
+
+
+func _compute_cenital_cam_pos(target: Node3D, dist: float, angle_deg: float) -> Vector3:
+	var scale_y := maxf(1.0, target.scale.y)
+	var eff_dist := dist * scale_y
+	var rad := deg_to_rad(angle_deg)
+	var pivot := target.global_position + Vector3(0.0, 0.9 * scale_y, 0.0)
+	return pivot + Vector3(0.0, eff_dist * sin(rad), eff_dist * cos(rad))
+
+
+func _snap_cenital_camera_to_target() -> void:
+	if _cenital_camera == null or _camera_target == null:
+		return
+	var scale_y := maxf(1.0, _camera_target.scale.y)
+	var look_pt := _camera_target.global_position + Vector3(0.0, 0.9 * scale_y, 0.0)
+	_cenital_camera.global_position = _compute_cenital_cam_pos(_camera_target, _cenital_current_dist, _cenital_angle_smooth)
+	_cenital_camera.look_at(look_pt, Vector3.UP)
+	_cenital_camera.reset_physics_interpolation()
+
+
+func _update_cenital_camera(delta: float) -> void:
+	if _cenital_camera == null or _camera_target == null or not is_instance_valid(_camera_target):
+		return
+	# Teclas 8 y 9 ajustan el ángulo cenital dentro del límite [35°, 70°]
+	var angle_dir := 0.0
+	if Input.is_key_pressed(KEY_8) or Input.is_key_pressed(KEY_KP_8):
+		angle_dir -= 1.0
+	if Input.is_key_pressed(KEY_9) or Input.is_key_pressed(KEY_KP_9):
+		angle_dir += 1.0
+	if absf(angle_dir) > 0.0:
+		cenital_angle_deg = clampf(cenital_angle_deg + angle_dir * cenital_angle_speed_deg * delta, cenital_min_angle_deg, cenital_max_angle_deg)
+
+	_cenital_angle_smooth = lerpf(_cenital_angle_smooth, cenital_angle_deg, 1.0 - exp(-12.0 * delta))
+	var target_dist := get_cenital_target_height()
+	_cenital_current_dist = lerpf(_cenital_current_dist, target_dist, 1.0 - exp(-cenital_zoom_speed * delta))
+
+	var scale_y := maxf(1.0, _camera_target.scale.y)
+	var look_pt := _camera_target.global_position + Vector3(0.0, 0.9 * scale_y, 0.0)
+	var desired_pos := _compute_cenital_cam_pos(_camera_target, _cenital_current_dist, _cenital_angle_smooth)
+	var pos_t := 1.0 - exp(-cenital_follow_speed * delta)
+	_cenital_camera.global_position = _cenital_camera.global_position.lerp(desired_pos, pos_t)
+	_cenital_camera.look_at(look_pt, Vector3.UP)
 
 
 func _init_tps_angles_for_target(target: Node3D) -> void:
@@ -402,7 +519,10 @@ func _on_player_candies_changed(p_id: int, _team: String, count: int) -> void:
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
-	_update_tps_camera(delta)
+	if _camera_mode == "cenital":
+		_update_cenital_camera(delta)
+	elif is_third_person_active():
+		_update_tps_camera(delta)
 
 
 func _process(delta: float) -> void:
@@ -552,7 +672,7 @@ func _setup_hud() -> void:
 	controls.offset_top = -34.0
 	controls.offset_bottom = -8.0
 	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	controls.text = "J1: WASD | Shift Correr | C Agachar | F Bloquear | Esp Saltar | E Lanzar | Q Bastón  •  F1 Azul | F2 Rojo | F3 Iso | Mouse Girar | V Centrar"
+	controls.text = "J1: WASD | Shift Correr | C Agachar | F Bloquear | Esp Saltar | E Lanzar | Q Bastón  •  F1 Azul | F2 Rojo | F3 Iso | F4 Cenital (Rueda Zoom | 8/9 Ángulo)"
 	controls.add_theme_font_size_override("font_size", 14)
 	hud.add_child(controls)
 

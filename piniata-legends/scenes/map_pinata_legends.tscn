@@ -731,6 +731,9 @@ shape = SubResource("SphereShape3D_4xxcx")
 
 [node name="Player_Pastorcito_01" type="CharacterBody3D" parent="Players" unique_id=163997477]
 transform = Transform3D(0.42261824, 0, -0.9063078, 0, 1, 0, 0.9063078, 0, 0.42261824, -30, 0.3, 13)
+floor_constant_speed = true
+floor_max_angle = 0.83775806
+floor_snap_length = 0.28
 script = ExtResource("4_viwng")
 scale_per_candy = 0.14
 melee_cooldown = 0.55
@@ -738,6 +741,9 @@ throw_cooldown = 0.28
 
 [node name="Player_Diablito_01" type="CharacterBody3D" parent="Players" unique_id=121459790]
 transform = Transform3D(-0.42261833, 0, 0.90630776, 0, 1, 0, -0.90630776, 0, -0.42261833, 30, 0.3, -13)
+floor_constant_speed = true
+floor_max_angle = 0.83775806
+floor_snap_length = 0.28
 script = ExtResource("4_viwng")
 team = "diablitos"
 player_id = 2
@@ -746,3 +752,5 @@ melee_cooldown = 0.55
 throw_cooldown = 0.28
 
 [node name="ThirdPersonCamera3D" type="Camera3D" parent="." unique_id=358431289]
+
+[node name="CenitalCamera3D" type="Camera3D" parent="." unique_id=718512875]
