@@ -8,8 +8,10 @@ class_name Resortera
 @export var ball_scene: PackedScene    # opcional, si instancias la pelota
 
 const ball_instance = preload("res://Dulces/dulce.tscn")
+@onready var target: Node3D = $Target
 
 @onready var trajectory_line: MeshInstance3D = $TrajectoryLine
+@onready var test_label: Label = $Control/TestLabel
 
 var got_dulce : bool = false
 var dulce_recolecta : DulceRecolecta :
@@ -17,7 +19,7 @@ var dulce_recolecta : DulceRecolecta :
 		dulce_recolecta = _dulce_recolecta
 		got_dulce = true
 		dulce_recolecta.global_position = global_position
-		dulce_recolecta.reparent(self)
+		dulce_recolecta.call_deferred("reparent",self)
 
 #@onready var target: MeshInstance3D = $Target
 #@onready var launch_button: Button = $UI/LaunchButton
@@ -76,6 +78,7 @@ func _process(delta: float) -> void:
 func _on_button_down() -> void:
 	charging = true
 	charge_time = 0.0
+	target.global_position = global_position
 
 func _on_button_up() -> void:
 	charging = false
@@ -87,8 +90,7 @@ func _get_launch_velocity() -> Vector3:
 	var t := charge_time / max_charge_time
 	force = lerp(min_force, max_force, t)
 	
-	# Dirección: hacia el objetivo en el plano XZ, con ángulo en Y
-	var direction_to_target : Vector3 = get_parent().global_position # target.global_position - ball_start_pos
+	var direction_to_target : Vector3 = get_parent().global_position + get_parent().global_transform.basis.z * force
 	direction_to_target.y = 0
 	direction_to_target = direction_to_target.normalized()
 	
@@ -101,12 +103,13 @@ func _get_launch_velocity() -> Vector3:
 func _launch_ball() -> void:
 	var ball = ball_instance.instantiate()
 	var nivel = get_tree().get_first_node_in_group("Nivel")
-	ball.global_position = global_position
 	nivel.add_child(ball)
+	ball.global_position = global_position
 
 	ball.linear_velocity = _get_launch_velocity()
 	ball.angular_velocity = Vector3.ZERO
-	dulce_recolecta.call_deferred("queue_free")
+	if dulce_recolecta:
+		dulce_recolecta.call_deferred("queue_free")
 
 func _update_trajectory() -> void:
 	trajectory_line.visible = true
@@ -120,7 +123,6 @@ func _draw_trajectory(start_pos: Vector3, velocity: Vector3) -> void:
 	var dt := 0.08
 	var pos := start_pos
 	var vel := velocity
-	#gravity = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
 	
 	for i in steps:
 		points.append(pos)
@@ -136,3 +138,4 @@ func _draw_trajectory(start_pos: Vector3, velocity: Vector3) -> void:
 		mesh.surface_add_vertex(p)
 	mesh.surface_end()
 	trajectory_line.mesh = mesh
+	target.global_position = Vector3(points[points.size()-1].x,1,points[points.size()-1].z)
