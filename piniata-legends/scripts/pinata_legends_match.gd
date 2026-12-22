@@ -203,6 +203,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				set_camera_mode("isometric")
 			KEY_F4:
 				set_camera_mode("cenital")
+			KEY_F5:
+				toggle_p2_ai()
 			KEY_V:
 				if is_third_person_active():
 					_recenter_tps_camera()
@@ -533,12 +535,36 @@ func _on_player_candies_dropped(world_pos: Vector3, amount: int) -> void:
 		_candies_container.add_child(candy)
 
 
+## Alterna la inteligencia artificial del Jugador 2 (Diablito rojo) y actualiza el HUD.
+func toggle_p2_ai() -> void:
+	if _red_player == null:
+		return
+	var cur := bool(_red_player.get("ai_enabled"))
+	var next_state := not cur
+	if _red_player.has_method("set_ai_enabled"):
+		_red_player.set_ai_enabled(next_state)
+	else:
+		_red_player.set("ai_enabled", next_state)
+	var count := int(_red_player.get("carried_candies")) if _red_player.get("carried_candies") != null else 0
+	_update_p2_hud_label(count)
+	print("IA Jugador 2 (Diablito): ", "ACTIVADA" if next_state else "DESACTIVADA")
+
+
+## Actualiza el texto del HUD del Jugador 2 mostrando dulces y si la IA está activa.
+func _update_p2_hud_label(count: int) -> void:
+	if _p2_label == null:
+		return
+	var ai_on := _red_player != null and bool(_red_player.get("ai_enabled"))
+	var tag := " [IA ON]" if ai_on else " [IA OFF]"
+	_p2_label.text = "J2 DIABLITO (Rojo)%s\nDulces: %d" % [tag, count]
+
+
 ## Actualiza la etiqueta del HUD con la cantidad de dulces que carga J1 o J2.
 func _on_player_candies_changed(p_id: int, _team: String, count: int) -> void:
 	if p_id == 1 and _p1_label != null:
 		_p1_label.text = "J1 PASTORCITO (Azul)\nDulces: %d" % count
-	elif p_id == 2 and _p2_label != null:
-		_p2_label.text = "J2 DIABLITO (Rojo)\nDulces: %d" % count
+	elif p_id == 2:
+		_update_p2_hud_label(count)
 
 
 ## Actualiza en el tick de física la cámara activa (cenital o tercera persona).
@@ -690,7 +716,7 @@ func _setup_hud() -> void:
 	center_box.add_child(_pinata_bar)
 
 	_p2_label = Label.new()
-	_p2_label.text = "J2 DIABLITO (Rojo)\nDulces: 0"
+	_p2_label.text = "J2 DIABLITO (Rojo) [IA OFF]\nDulces: 0"
 	_p2_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_p2_label.add_theme_color_override("font_color", Color(1.0, 0.48, 0.45))
 	_p2_label.add_theme_font_size_override("font_size", 18)
@@ -705,7 +731,7 @@ func _setup_hud() -> void:
 	controls.offset_top = -34.0
 	controls.offset_bottom = -8.0
 	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	controls.text = "J1: WASD | Shift Correr | C Agachar | F Bloquear | Esp Saltar | E Lanzar | Q Bastón  •  F1 Azul | F2 Rojo | F3 Iso | F4 Cenital (Rueda Zoom | 8/9 Ángulo)"
+	controls.text = "J1: WASD | Shift | C | F | Esp | E | Q  •  F1 Azul | F2 Rojo | F3 Iso | F4 Cenital (8/9) | F5 IA J2"
 	controls.add_theme_font_size_override("font_size", 14)
 	hud.add_child(controls)
 

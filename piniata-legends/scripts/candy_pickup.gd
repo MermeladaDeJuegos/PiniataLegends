@@ -13,8 +13,9 @@ var _spawn_index: int = -1
 signal collected(spawn_index: int)
 
 
-## Registra la altura base, conecta la señal de colisión y genera la malla visual del caramelo.
+## Registra la altura base, añade el dulce al grupo "candies", conecta la colisión y genera la malla visual.
 func _ready() -> void:
+	add_to_group("candies")
 	_base_y = position.y
 	body_entered.connect(_on_body_entered)
 	_build_visual()

@@ -45,6 +45,9 @@ const LOOPING_ANIMS := [
 @export var throw_cooldown: float = 0.55
 @export var pastorcito_model_scale: float = 1.12
 @export var pastorcito_yaw_offset_deg: float = 180.0
+@export var ai_enabled: bool = false
+@export var ai_aggro_range: float = 8.0
+@export var ai_throw_range: float = 22.0
 
 var carried_candies: int = 0
 var _melee_timer: float = 0.0
@@ -55,6 +58,12 @@ var _facing: Vector3 = Vector3.FORWARD
 var _coyote_timer: float = 0.0
 var _jump_buffer_timer: float = 0.0
 var _jump_was_pressed: bool = false
+var _ai_stuck_timer: float = 0.0
+var _ai_unstuck_timer: float = 0.0
+var _ai_unstuck_dir: Vector3 = Vector3.ZERO
+var _ai_last_pos: Vector3 = Vector3.ZERO
+var _ai_aim_timer: float = 0.0
+var _ai_state: String = "manual"
 
 # Estado de animación
 var _anim_player: AnimationPlayer = null
@@ -108,6 +117,8 @@ func _apply_safe_export_defaults() -> void:
 	if jump_velocity <= 0.1: jump_velocity = 7.6
 	if pastorcito_model_scale <= 0.05: pastorcito_model_scale = 1.12
 	if pastorcito_yaw_offset_deg == 0.0: pastorcito_yaw_offset_deg = 180.0
+	if ai_aggro_range <= 0.5: ai_aggro_range = 8.0
+	if ai_throw_range <= 1.0: ai_throw_range = 22.0
 
 
 ## Crea un CollisionShape3D en forma de cápsula si el nodo aún no tiene colisión.
@@ -388,12 +399,32 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 
-	var raw_input := _read_raw_move_input()
 	var is_tps := _is_third_person_camera_active()
-	var input_vec := _transform_input_to_world(raw_input, is_tps)
-	var is_sprinting := _read_sprint_pressed() and carried_candies == 0
-	_is_crouching = _read_crouch_pressed() and is_on_floor() and carried_candies == 0
-	_is_blocking = _read_block_pressed() and is_on_floor() and carried_candies == 0 and _action_lock_timer <= 0.0
+	var input_vec := Vector3.ZERO
+	var is_sprinting := false
+	var jump_now := false
+	var throw_now := false
+	var melee_now := false
+
+	if ai_enabled:
+		var ai_cmd := _compute_ai_controls(delta)
+		input_vec = ai_cmd["move"]
+		is_sprinting = bool(ai_cmd["sprint"]) and carried_candies == 0
+		jump_now = bool(ai_cmd["jump"])
+		throw_now = bool(ai_cmd["throw"])
+		melee_now = bool(ai_cmd["melee"])
+		_is_crouching = false
+		_is_blocking = false
+	else:
+		_ai_state = "manual"
+		var raw_input := _read_raw_move_input()
+		input_vec = _transform_input_to_world(raw_input, is_tps)
+		is_sprinting = _read_sprint_pressed() and carried_candies == 0
+		_is_crouching = _read_crouch_pressed() and is_on_floor() and carried_candies == 0
+		_is_blocking = _read_block_pressed() and is_on_floor() and carried_candies == 0 and _action_lock_timer <= 0.0
+		jump_now = _read_jump_pressed()
+		throw_now = _read_throw_pressed()
+		melee_now = _read_melee_pressed()
 
 	# Coyote time & Jump buffering (Game Feel)
 	if is_on_floor():
@@ -401,7 +432,6 @@ func _physics_process(delta: float) -> void:
 	else:
 		_coyote_timer = maxf(0.0, _coyote_timer - delta)
 
-	var jump_now := _read_jump_pressed()
 	if jump_now and not _jump_was_pressed:
 		_jump_buffer_timer = jump_buffer_max
 	else:
@@ -461,7 +491,7 @@ func _physics_process(delta: float) -> void:
 	var next_horiz := cur_horiz.move_toward(Vector2(target_horiz.x, target_horiz.z), rate * delta)
 	velocity.x = next_horiz.x + _knockback_vel.x
 	velocity.z = next_horiz.y + _knockback_vel.z
-	_knockback_vel = _knockback_vel.move_toward(Vector3.ZERO, 24.0 * delta)
+	_knockback_vel = _knockback_vel.move_toward(Vector3.ZERO, 28.0 * delta)
 
 	# Step offset: subir pequeños desniveles sin atascarse
 	if is_on_floor() and input_vec.length() > 0.05:
@@ -478,13 +508,12 @@ func _physics_process(delta: float) -> void:
 				push_dir.y = 0.0
 				if push_dir.length() < 0.01:
 					push_dir = -_facing
-				take_hit(push_dir.normalized() * 11.0, 2)
-				_hazard_invuln = 0.9
+				take_hit(push_dir.normalized() * 4.6, 1, true)
 				break
 
-	if _read_throw_pressed() and _throw_timer <= 0.0 and carried_candies > 0:
+	if throw_now and _throw_timer <= 0.0 and carried_candies > 0:
 		_throw_candy()
-	elif _read_melee_pressed() and _melee_timer <= 0.0 and carried_candies == 0:
+	elif melee_now and _melee_timer <= 0.0 and carried_candies == 0:
 		_perform_melee()
 
 	_update_locomotion_animation(jumped_this_frame, is_sprinting, moving_backward)
@@ -725,26 +754,33 @@ func _throw_candy() -> void:
 	_update_scale()
 	candies_changed.emit(player_id, team, carried_candies)
 
-	var start_pos := global_position + Vector3(0.0, 1.25 * scale.y, 0.0) + _facing * 0.75
-	var launch_vel := _facing * 15.0 + Vector3(0.0, 7.5, 0.0)
+	var start_pos := global_position + Vector3(0.0, 1.35 * scale.y, 0.0) + _facing * 0.70
+	var launch_vel := _facing * 12.0 + Vector3(0.0, 9.5, 0.0)
 
 	var pinata := get_tree().current_scene.get_node_or_null("Pinata_Objective") as Node3D
 	if pinata == null:
 		pinata = get_tree().current_scene.get_node_or_null("PinataSystem/PinataTrack/PinataFollower/PinataBody") as Node3D
 	if pinata != null:
+		# Trayectoria parabólica de arco alto estilo básquetbol hacia la piñata
 		var target := pinata.global_position
+		var g := 9.8
 		var to_target := target - start_pos
-		var horiz := Vector3(to_target.x, 0.0, to_target.z)
-		var dist := horiz.length()
-		var flight_time := clampf(dist / 22.0, 0.42, 1.35)
+		var horiz_dist := Vector2(to_target.x, to_target.z).length()
+		var arc_apex := maxf(start_pos.y, target.y) + clampf(2.6 + horiz_dist * 0.22, 3.0, 6.8)
+		var h_up := maxf(0.45, arc_apex - start_pos.y)
+		var h_down := maxf(0.45, arc_apex - target.y)
+		var t_up := sqrt(2.0 * h_up / g)
+		var t_down := sqrt(2.0 * h_down / g)
+		var flight_time := maxf(0.40, t_up + t_down)
 		var vx := to_target.x / flight_time
 		var vz := to_target.z / flight_time
-		var vy := (to_target.y + 0.5 * 9.8 * flight_time * flight_time) / flight_time
+		var vy := g * t_up
 		launch_vel = Vector3(vx, vy, vz)
 
 	var proj := CandyProjectileScript.new()
 	proj.name = "CandyProjectile"
 	get_tree().current_scene.add_child(proj)
+	proj.add_collision_exception_with(self)
 	proj.setup(team, start_pos, launch_vel, 8.0)
 
 
@@ -780,13 +816,23 @@ func drop_candy(amount: int = 2) -> void:
 	take_hit(push_dir * 10.0, amount)
 
 
-## Aplica retroceso por impacto y suelta dulces (mitigado si el jugador está bloqueando).
-func take_hit(impulse: Vector3, drop_amount: int) -> void:
-	if _hazard_invuln > 0.0 and drop_amount <= 0:
+## Aplica retroceso moderado por impacto y suelta dulces (mitigado si el jugador está bloqueando).
+func take_hit(impulse: Vector3, drop_amount: int, is_hazard: bool = false) -> void:
+	if is_hazard:
+		if _hazard_invuln > 0.0:
+			return
+		_hazard_invuln = 0.9
+		var max_h := 5.2
+		var horiz := Vector3(impulse.x, 0.0, impulse.z)
+		if horiz.length() > max_h:
+			impulse = horiz.normalized() * max_h
+	elif _hazard_invuln > 0.0 and drop_amount <= 0:
 		return
+
 	var block_mult := 0.30 if _is_blocking else 1.0
 	_knockback_vel = impulse * block_mult
-	velocity.y = maxf(velocity.y, 3.8 * block_mult)
+	var up_kick := 2.0 if is_hazard else 3.4
+	velocity.y = maxf(velocity.y, up_kick * block_mult)
 	var eff_drop := 0 if _is_blocking else drop_amount
 	var dropped := mini(carried_candies, eff_drop)
 	if dropped > 0:
@@ -794,3 +840,238 @@ func take_hit(impulse: Vector3, drop_amount: int) -> void:
 		_update_scale()
 		candies_changed.emit(player_id, team, carried_candies)
 		candies_dropped.emit(global_position + Vector3(0.0, 0.6, 0.0), dropped)
+
+
+## Activa o desactiva la IA del jugador y reinicia sus temporizadores internos.
+func set_ai_enabled(enabled: bool) -> void:
+	ai_enabled = enabled
+	_ai_stuck_timer = 0.0
+	_ai_unstuck_timer = 0.0
+	_ai_aim_timer = 0.0
+	_ai_last_pos = global_position
+	_ai_state = "idle" if enabled else "manual"
+
+
+## Devuelve el estado actual de la máquina de estados de la IA.
+func get_ai_state() -> String:
+	return _ai_state
+
+
+## Calcula los comandos virtuales de la IA (recolectar 1 dulce, lanzar a la piñata, atacar a J1 <= 8m y evadir obstáculos/caídas).
+func _compute_ai_controls(delta: float) -> Dictionary:
+	var cmd := {
+		"move": Vector3.ZERO,
+		"sprint": false,
+		"jump": false,
+		"throw": false,
+		"melee": false,
+	}
+
+	var target_pos := global_position
+	var has_target := false
+	var desired_dir := Vector3.ZERO
+
+	# 1. Prioridad de combate: si no carga dulces y J1 está a <= 8 metros, perseguir y atacar
+	var enemy := _ai_find_rival_player()
+	if carried_candies == 0 and enemy != null:
+		var to_enemy := enemy.global_position - global_position
+		var dist_enemy := Vector2(to_enemy.x, to_enemy.z).length()
+		if dist_enemy <= ai_aggro_range:
+			_ai_state = "attack_rival"
+			target_pos = enemy.global_position
+			has_target = true
+			if dist_enemy <= melee_range * 0.92:
+				var aim_dir := Vector3(to_enemy.x, 0.0, to_enemy.z).normalized()
+				if aim_dir.length_squared() > 0.01:
+					_facing = aim_dir
+					_slerp_yaw_toward(_facing, delta, rotation_speed * 1.4)
+				cmd["melee"] = true
+				return cmd
+			cmd["sprint"] = dist_enemy > 3.6
+
+	# 2. Prioridad de lanzamiento: al tener 1 dulce, apuntar y lanzarlo parabólicamente a la piñata
+	if not has_target and carried_candies >= 1:
+		var pinata := get_tree().current_scene.get_node_or_null("Pinata_Objective") as Node3D
+		if pinata != null:
+			_ai_state = "throw_pinata"
+			var to_pinata := pinata.global_position - global_position
+			var dist_pinata := Vector2(to_pinata.x, to_pinata.z).length()
+			if dist_pinata <= ai_throw_range:
+				var aim_dir := Vector3(to_pinata.x, 0.0, to_pinata.z).normalized()
+				if aim_dir.length_squared() > 0.01:
+					_facing = aim_dir
+					_slerp_yaw_toward(_facing, delta, rotation_speed * 1.5)
+				_ai_aim_timer += delta
+				if _ai_aim_timer >= 0.12:
+					_ai_aim_timer = 0.0
+					cmd["throw"] = true
+				return cmd
+			target_pos = pinata.global_position
+			has_target = true
+
+	# 3. Prioridad de recolección: buscar el dulce más cercano (1 a la vez)
+	if not has_target:
+		_ai_aim_timer = 0.0
+		var candy := _ai_find_nearest_candy()
+		if candy != null:
+			_ai_state = "seek_candy"
+			target_pos = candy.global_position
+			has_target = true
+		else:
+			_ai_state = "patrol_center"
+			target_pos = Vector3(0.0, global_position.y, 0.0)
+			has_target = global_position.distance_to(target_pos) > 3.5
+
+	if not has_target:
+		return cmd
+
+	# Manejo de anti-atasco si la IA se traba contra geometría
+	if _ai_unstuck_timer > 0.0:
+		_ai_unstuck_timer = maxf(0.0, _ai_unstuck_timer - delta)
+		desired_dir = _ai_unstuck_dir
+	else:
+		var to_target := target_pos - global_position
+		to_target.y = 0.0
+		if to_target.length_squared() < 0.04:
+			return cmd
+		desired_dir = to_target.normalized()
+
+	# Esquivar obstáculos móviles (PatrolHazard)
+	desired_dir = _ai_apply_hazard_avoidance(desired_dir)
+
+	# Navegación con raycasts: detectar obstáculos bajos (saltar), altos (rodear) y caídas
+	var nav := _ai_steer_and_detect(desired_dir)
+	cmd["move"] = nav["dir"]
+	cmd["jump"] = bool(nav["jump"])
+
+	# Detector de atasco para destrabarse automáticamente
+	if (cmd["move"] as Vector3).length() > 0.2:
+		if global_position.distance_to(_ai_last_pos) < 0.025:
+			_ai_stuck_timer += delta
+			if _ai_stuck_timer > 0.55:
+				_ai_stuck_timer = 0.0
+				_ai_unstuck_timer = 0.50
+				var side_sign := 1.0 if randf() > 0.5 else -1.0
+				_ai_unstuck_dir = desired_dir.rotated(Vector3.UP, side_sign * deg_to_rad(95.0)).normalized()
+				cmd["jump"] = true
+		else:
+			_ai_stuck_timer = maxf(0.0, _ai_stuck_timer - delta * 2.0)
+	_ai_last_pos = global_position
+	return cmd
+
+
+## Busca al jugador rival más cercano en el grupo "players".
+func _ai_find_rival_player() -> Node3D:
+	var best: Node3D = null
+	var best_dist := INF
+	for node in get_tree().get_nodes_in_group("players"):
+		if node == self or not (node is Node3D):
+			continue
+		var d := global_position.distance_to((node as Node3D).global_position)
+		if d < best_dist:
+			best_dist = d
+			best = node as Node3D
+	return best
+
+
+## Busca el CandyPickup recolectable más cercano dentro de la arena.
+func _ai_find_nearest_candy() -> Node3D:
+	var best: Node3D = null
+	var best_dist := INF
+	for node in get_tree().get_nodes_in_group("candies"):
+		if not is_instance_valid(node) or not (node is Node3D):
+			continue
+		var delay_val = node.get("pickup_delay")
+		if delay_val != null and float(delay_val) > 0.0:
+			continue
+		var pos := (node as Node3D).global_position
+		if absf(pos.x) > 39.0 or absf(pos.z) > 21.5:
+			continue
+		var d := global_position.distance_to(pos)
+		if d < best_dist:
+			best_dist = d
+			best = node as Node3D
+	return best
+
+
+## Desvía la dirección deseada cuando un PatrolHazard se aproxima a menos de 4 metros.
+func _ai_apply_hazard_avoidance(desired_dir: Vector3) -> Vector3:
+	var steer := desired_dir
+	for hz in get_tree().get_nodes_in_group("hazards"):
+		if not is_instance_valid(hz) or not (hz is Node3D):
+			continue
+		var diff := global_position - (hz as Node3D).global_position
+		diff.y = 0.0
+		var dist := diff.length()
+		if dist < 4.2 and dist > 0.01:
+			var away := diff / dist
+			var weight := clampf((4.2 - dist) / 4.2, 0.0, 1.0) * 1.85
+			steer += away * weight
+	return steer.normalized() if steer.length_squared() > 0.001 else desired_dir
+
+
+## Evalúa raycasts frontales y de suelo para saltar obstáculos bajos, rodear muros y evitar caídas.
+func _ai_steer_and_detect(desired_dir: Vector3) -> Dictionary:
+	var space := get_world_3d().direct_space_state
+	if space == null:
+		return {"dir": desired_dir, "jump": false}
+
+	var dir := desired_dir
+	var want_jump := false
+
+	# 1. Comprobar suelo adelante (detección de caídas / borde de abismo)
+	if not _ai_has_safe_ground_ahead(space, dir, 1.45):
+		# Verificar si hay suelo al otro lado para saltar la brecha; si no, buscar ruta segura
+		if _ai_has_safe_ground_ahead(space, dir, 2.75):
+			want_jump = true
+		else:
+			var safe_dir := _ai_find_clear_direction(space, dir)
+			if safe_dir.length_squared() > 0.01:
+				dir = safe_dir
+			else:
+				return {"dir": -dir * 0.5, "jump": false}
+
+	# 2. Comprobar obstáculo frontal a altura baja (0.45 m) y alta (1.45 m)
+	var low_hit := _ai_raycast(space, global_position + Vector3(0.0, 0.45, 0.0), dir, 1.75)
+	if not low_hit.is_empty():
+		var high_hit := _ai_raycast(space, global_position + Vector3(0.0, 1.45, 0.0), dir, 1.85)
+		if high_hit.is_empty():
+			# Obstáculo bajo saltable (escalón, paca, borde de plataforma)
+			want_jump = true
+		else:
+			# Muro u obstáculo alto: rodear por el ángulo libre más cercano
+			var clear_dir := _ai_find_clear_direction(space, dir)
+			if clear_dir.length_squared() > 0.01:
+				dir = clear_dir
+
+	return {"dir": dir, "jump": want_jump}
+
+
+## Lanza un raycast desde origin en dirección dir excluyendo al propio personaje.
+func _ai_raycast(space: PhysicsDirectSpaceState3D, origin: Vector3, dir: Vector3, length: float) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(origin, origin + dir * length, 1, [get_rid()])
+	query.collide_with_areas = false
+	query.collide_with_bodies = true
+	return space.intersect_ray(query)
+
+
+## Comprueba si existe suelo seguro a la distancia indicada hacia adelante (evita caídas).
+func _ai_has_safe_ground_ahead(space: PhysicsDirectSpaceState3D, dir: Vector3, forward_dist: float) -> bool:
+	var probe_top := global_position + dir * forward_dist + Vector3(0.0, 0.9, 0.0)
+	var hit := _ai_raycast(space, probe_top, Vector3.DOWN, 3.0)
+	if hit.is_empty():
+		return false
+	var hit_y := (hit["position"] as Vector3).y
+	return (global_position.y - hit_y) <= 1.85
+
+
+## Busca la mejor dirección alternativa libre de muros y con suelo seguro probando ángulos laterales.
+func _ai_find_clear_direction(space: PhysicsDirectSpaceState3D, base_dir: Vector3) -> Vector3:
+	for deg in [40.0, -40.0, 75.0, -75.0, 115.0, -115.0, 160.0]:
+		var cand := base_dir.rotated(Vector3.UP, deg_to_rad(deg)).normalized()
+		if not _ai_has_safe_ground_ahead(space, cand, 1.45):
+			continue
+		var hit := _ai_raycast(space, global_position + Vector3(0.0, 0.85, 0.0), cand, 2.0)
+		if hit.is_empty():
+			return cand
+	return Vector3.ZERO

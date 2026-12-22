@@ -22,7 +22,8 @@ tonemap_mode = 2
 glow_enabled = true
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0c8dm"]
-albedo_color = Color(0.8509804, 0.78039217, 0.6392157, 1)
+albedo_color = Color(0.3046875, 0.27941388, 0.22886665, 1)
+metallic_specular = 0.06
 roughness = 0.9
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cmjdm"]
@@ -34,7 +35,8 @@ albedo_color = Color(0.78039217, 0.60784316, 0.41960785, 1)
 roughness = 0.85
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_d1qp5"]
-albedo_color = Color(0.7490196, 0.65882355, 0.50980395, 1)
+albedo_color = Color(0.7490196, 0.4871382, 0.13058989, 1)
+metallic_specular = 0.12
 roughness = 0.85
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_spgh3"]
@@ -212,22 +214,26 @@ material = SubResource("StandardMaterial3D_ekthx")
 [node name="Ramps_CentralPit" type="Node3D" parent="LevelGeometry" unique_id=29091845]
 
 [node name="Ramp_North" type="CSGBox3D" parent="LevelGeometry/Ramps_CentralPit" unique_id=1299862300]
-transform = Transform3D(1, 0, 0, 0, 0.9751329, -0.22162111, 0, 0.22162111, 0.9751329, 0, -0.695, -8)
+transform = Transform3D(1, 0, 0, 0, 0.9751329, -0.22162111, 0, 0.22162111, 0.9751329, 0, -0.695, -5.9560533)
+use_collision = true
 size = Vector3(3, 0.4, 4.5)
 material = SubResource("StandardMaterial3D_d1qp5")
 
 [node name="Ramp_South" type="CSGBox3D" parent="LevelGeometry/Ramps_CentralPit" unique_id=467894917]
-transform = Transform3D(1, 0, 0, 0, 0.9751329, 0.22162111, 0, -0.22162111, 0.9751329, 0, -0.695, 8)
+transform = Transform3D(1, 0, 0, 0, 0.9751329, 0.22162111, 0, -0.22162111, 0.9751329, 0, -0.695, 5.854416)
+use_collision = true
 size = Vector3(3, 0.4, 4.5)
 material = SubResource("StandardMaterial3D_d1qp5")
 
 [node name="Ramp_East" type="CSGBox3D" parent="LevelGeometry/Ramps_CentralPit" unique_id=1435428609]
-transform = Transform3D(0.9751329, -0.22162111, 0, 0.22162111, 0.9751329, 0, 0, 0, 1, 8, -0.695, 0)
+transform = Transform3D(0.9751329, -0.22162111, 0, 0.22162111, 0.9751329, 0, 0, 0, 1, 5.9291315, -0.695, 0)
+use_collision = true
 size = Vector3(4.5, 0.4, 3)
 material = SubResource("StandardMaterial3D_d1qp5")
 
 [node name="Ramp_West" type="CSGBox3D" parent="LevelGeometry/Ramps_CentralPit" unique_id=1545063011]
-transform = Transform3D(0.9751329, 0.22162111, 0, -0.22162111, 0.9751329, 0, 0, 0, 1, -8, -0.695, 0)
+transform = Transform3D(0.9751329, 0.22162111, 0, -0.22162111, 0.9751329, 0, 0, 0, 1, -5.9041243, -0.695, 0)
+use_collision = true
 size = Vector3(4.5, 0.4, 3)
 material = SubResource("StandardMaterial3D_d1qp5")
 
@@ -235,21 +241,25 @@ material = SubResource("StandardMaterial3D_d1qp5")
 
 [node name="Platform_NW" type="CSGBox3D" parent="LevelGeometry/ElevatedPlatforms" unique_id=215875380]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 1, -15.5)
+use_collision = true
 size = Vector3(10, 2, 8)
 material = SubResource("StandardMaterial3D_spgh3")
 
 [node name="Platform_NW_Ramp" type="CSGBox3D" parent="LevelGeometry/ElevatedPlatforms" unique_id=144363996]
 transform = Transform3D(0.9486833, 0.31622776, 0, -0.31622776, 0.9486833, 0, 0, 0, 1, -10, 0.82, -15.5)
+use_collision = true
 size = Vector3(6.35, 0.4, 3)
 material = SubResource("StandardMaterial3D_d1qp5")
 
 [node name="Platform_SE" type="CSGBox3D" parent="LevelGeometry/ElevatedPlatforms" unique_id=992529579]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 1, 15.5)
+use_collision = true
 size = Vector3(10, 2, 8)
 material = SubResource("StandardMaterial3D_spgh3")
 
 [node name="Platform_SE_Ramp" type="CSGBox3D" parent="LevelGeometry/ElevatedPlatforms" unique_id=995215457]
 transform = Transform3D(0.9486833, -0.31622776, 0, 0.31622776, 0.9486833, 0, 0, 0, 1, 10, 0.82, 15.5)
+use_collision = true
 size = Vector3(6.35, 0.4, 3)
 material = SubResource("StandardMaterial3D_d1qp5")
 
@@ -257,6 +267,7 @@ material = SubResource("StandardMaterial3D_d1qp5")
 
 [node name="CoverWall_NW" type="CSGBox3D" parent="LevelGeometry/CoverWalls" unique_id=1080096727]
 transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, -9.8, 1.25, -9.2)
+use_collision = true
 size = Vector3(4, 2.5, 1)
 material = SubResource("StandardMaterial3D_asy3r")
 
@@ -267,6 +278,7 @@ material = SubResource("StandardMaterial3D_vxlhq")
 
 [node name="CoverWall_NE" type="CSGBox3D" parent="LevelGeometry/CoverWalls" unique_id=1272234847]
 transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70710677, 9.8, 1.25, -9.2)
+use_collision = true
 size = Vector3(4, 2.5, 1)
 material = SubResource("StandardMaterial3D_asy3r")
 
@@ -277,6 +289,7 @@ material = SubResource("StandardMaterial3D_vxlhq")
 
 [node name="CoverWall_SW" type="CSGBox3D" parent="LevelGeometry/CoverWalls" unique_id=1268991656]
 transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70710677, -9.8, 1.25, 9.2)
+use_collision = true
 size = Vector3(4, 2.5, 1)
 material = SubResource("StandardMaterial3D_asy3r")
 
@@ -287,6 +300,7 @@ material = SubResource("StandardMaterial3D_vxlhq")
 
 [node name="CoverWall_SE" type="CSGBox3D" parent="LevelGeometry/CoverWalls" unique_id=1427323394]
 transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, 9.8, 1.25, 9.2)
+use_collision = true
 size = Vector3(4, 2.5, 1)
 material = SubResource("StandardMaterial3D_asy3r")
 
@@ -299,6 +313,7 @@ material = SubResource("StandardMaterial3D_vxlhq")
 
 [node name="Fountain_NW_Basin" type="CSGCylinder3D" parent="LevelGeometry/FlankingProps" unique_id=1313870272]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31, 0.39, -13.5)
+use_collision = true
 radius = 2.4
 height = 0.78
 sides = 24
@@ -321,12 +336,14 @@ material = SubResource("StandardMaterial3D_n632r")
 
 [node name="Fountain_NW_Pillar" type="CSGCylinder3D" parent="LevelGeometry/FlankingProps" unique_id=950502265]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31, 0.85, -13.5)
+use_collision = true
 height = 1.7
 sides = 16
 material = SubResource("StandardMaterial3D_slwio")
 
 [node name="MarketStall_NW_1_Base" type="CSGBox3D" parent="LevelGeometry/FlankingProps" unique_id=1249908145]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 0.6, -19.8)
+use_collision = true
 size = Vector3(3.2, 1.2, 2)
 material = SubResource("StandardMaterial3D_5a6jl")
 
@@ -337,6 +354,7 @@ material = SubResource("StandardMaterial3D_2n8pv")
 
 [node name="MarketStall_NW_2_Base" type="CSGBox3D" parent="LevelGeometry/FlankingProps" unique_id=918323620]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 0.6, -19.8)
+use_collision = true
 size = Vector3(3.2, 1.2, 2)
 material = SubResource("StandardMaterial3D_5a6jl")
 
@@ -347,16 +365,19 @@ material = SubResource("StandardMaterial3D_08w45")
 
 [node name="HayBale_NW_1" type="CSGBox3D" parent="LevelGeometry/FlankingProps" unique_id=550425022]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36.5, 0.6, -10.5)
+use_collision = true
 size = Vector3(2.2, 1.2, 1.4)
 material = SubResource("StandardMaterial3D_g4y8m")
 
 [node name="HayBale_NW_2" type="CSGBox3D" parent="LevelGeometry/FlankingProps" unique_id=1916094274]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36.5, 0.6, -8.7)
+use_collision = true
 size = Vector3(2, 1.2, 1.4)
 material = SubResource("StandardMaterial3D_g4y8m")
 
 [node name="Fountain_SE_Basin" type="CSGCylinder3D" parent="LevelGeometry/FlankingProps" unique_id=842873386]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 0.39, 13.5)
+use_collision = true
 radius = 2.4
 height = 0.78
 sides = 24
@@ -379,12 +400,14 @@ material = SubResource("StandardMaterial3D_n632r")
 
 [node name="Fountain_SE_Pillar" type="CSGCylinder3D" parent="LevelGeometry/FlankingProps" unique_id=1961819579]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 0.85, 13.5)
+use_collision = true
 height = 1.7
 sides = 16
 material = SubResource("StandardMaterial3D_slwio")
 
 [node name="MarketStall_SE_1_Base" type="CSGBox3D" parent="LevelGeometry/FlankingProps" unique_id=1378172188]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 0.6, 19.8)
+use_collision = true
 size = Vector3(3.2, 1.2, 2)
 material = SubResource("StandardMaterial3D_5a6jl")
 
@@ -395,6 +418,7 @@ material = SubResource("StandardMaterial3D_2n8pv")
 
 [node name="MarketStall_SE_2_Base" type="CSGBox3D" parent="LevelGeometry/FlankingProps" unique_id=874693044]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0.6, 19.8)
+use_collision = true
 size = Vector3(3.2, 1.2, 2)
 material = SubResource("StandardMaterial3D_5a6jl")
 
@@ -405,11 +429,13 @@ material = SubResource("StandardMaterial3D_08w45")
 
 [node name="HayBale_SE_1" type="CSGBox3D" parent="LevelGeometry/FlankingProps" unique_id=993175347]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.5, 0.6, 10.5)
+use_collision = true
 size = Vector3(2.2, 1.2, 1.4)
 material = SubResource("StandardMaterial3D_g4y8m")
 
 [node name="HayBale_SE_2" type="CSGBox3D" parent="LevelGeometry/FlankingProps" unique_id=432679610]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.5, 0.6, 8.7)
+use_collision = true
 size = Vector3(2, 1.2, 1.4)
 material = SubResource("StandardMaterial3D_g4y8m")
 
@@ -417,21 +443,25 @@ material = SubResource("StandardMaterial3D_g4y8m")
 
 [node name="Wall_North" type="CSGBox3D" parent="LevelGeometry/Walls_Outer" unique_id=1039924121]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -22.5)
+use_collision = true
 size = Vector3(80, 4, 1)
 material = SubResource("StandardMaterial3D_c5bt0")
 
 [node name="Wall_South" type="CSGBox3D" parent="LevelGeometry/Walls_Outer" unique_id=1168628061]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 22.5)
+use_collision = true
 size = Vector3(80, 4, 1)
 material = SubResource("StandardMaterial3D_c5bt0")
 
 [node name="Wall_West" type="CSGBox3D" parent="LevelGeometry/Walls_Outer" unique_id=182485197]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40, 2, 0)
+use_collision = true
 size = Vector3(1, 4, 45)
 material = SubResource("StandardMaterial3D_c5bt0")
 
 [node name="Wall_East" type="CSGBox3D" parent="LevelGeometry/Walls_Outer" unique_id=1505509894]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 2, 0)
+use_collision = true
 size = Vector3(1, 4, 45)
 material = SubResource("StandardMaterial3D_c5bt0")
 
@@ -738,6 +768,8 @@ script = ExtResource("4_viwng")
 scale_per_candy = 0.14
 melee_cooldown = 0.55
 throw_cooldown = 0.28
+ai_aggro_range = 0.0
+ai_throw_range = 0.0
 
 [node name="Player_Diablito_01" type="CharacterBody3D" parent="Players" unique_id=121459790]
 transform = Transform3D(-0.42261833, 0, 0.90630776, 0, 1, 0, -0.90630776, 0, -0.42261833, 30, 0.3, -13)
@@ -750,6 +782,8 @@ player_id = 2
 scale_per_candy = 0.14
 melee_cooldown = 0.55
 throw_cooldown = 0.28
+ai_aggro_range = 0.0
+ai_throw_range = 0.0
 
 [node name="ThirdPersonCamera3D" type="Camera3D" parent="." unique_id=358431289]
 
