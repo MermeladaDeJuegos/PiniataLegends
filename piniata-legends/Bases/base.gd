@@ -15,6 +15,7 @@ var equipo : Equipo = Equipo.new()
 				_cambia_equipo()
 		
 	
+## Inicializa el equipo asociado a esta base, conecta su señal de cambios y muestra el texto inicial.
 func _ready() -> void:
 	if equipo is Equipo:
 		equipo.ColorEquipo = Equipo_Seleccionado
@@ -23,10 +24,12 @@ func _ready() -> void:
 		muestra_info(equipo)
 	pass
 	
+## Actualiza en cada frame la etiqueta 3D con la información actual del equipo.
 func _process(_delta: float) -> void:
 		muestra_info(equipo)
 	
 
+## Duplica o crea el material del placeholder y aplica el color del equipo seleccionado.
 func _cambia_equipo():
 		## CAMBIO DE ESTILO SEGÚN EQUIPO SELECCIONADO
 
@@ -51,6 +54,7 @@ func _cambia_equipo():
 		mat.albedo_color = equipo.nColor
 	
 	
+## Actualiza el Label3D de la base cuando el equipo recibe cambios en sus datos.
 func muestra_info(nEquipo : Equipo):
 	if equipo.Nombre == nEquipo.Nombre:
 		equipo = nEquipo

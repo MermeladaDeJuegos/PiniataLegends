@@ -13,29 +13,31 @@ var nColor : Color
 
 signal cambia_info
 
-# Constructor
+## Inicializa un equipo con nombre, número de miembros, dulces recolectados y color.
 func _init(nombre: String = "Sin nombre", miembros: int = 0, dulces: int = 0, colorequipo : GameSettings.equipos = GameSettings.equipos.BLANCO) -> void:
 	Nombre = nombre
 	NumeroDeMiembros = miembros
 	DulcesRecolectados = dulces
 	ColorEquipo = colorequipo
 
-# Método para mostrar la info del equipo
+## Emite la señal de cambio e imprime en consola el estado actual del equipo.
 func mostrar_info() -> Equipo:
 	cambia_info.emit(self)
 	print("Equipo: %s | Miembros: %d | Dulces: %d | Color: %d"  % [Nombre, NumeroDeMiembros, DulcesRecolectados, ColorEquipo])
 	return self
 
-# Métodos útiles para modificar las propiedades
+## Incrementa en uno el contador de miembros del equipo y notifica el cambio.
 func agregar_miembro() -> void:
 	NumeroDeMiembros += 1
 	mostrar_info()
 
+## Suma la cantidad indicada de dulces al marcador del equipo y actualiza su estado.
 func sumar_dulces(cantidad: int = 1) -> void:
 	DulcesRecolectados += cantidad
 	mostrar_info()
 	
 	
+## Asigna el color y nombre oficial correspondientes al enum de equipo recibido.
 func asignar_color(colorequipo : GameSettings.equipos) -> Color:
 	match colorequipo:
 		GameSettings.equipos.AMARILLO : 

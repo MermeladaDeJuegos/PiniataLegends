@@ -77,6 +77,7 @@ var _banner_panel: PanelContainer
 var _banner_label: Label
 
 
+## Inicializa la partida, HUD, temporizador, señales de la piñata, cámaras y spawners de dulces.
 func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
@@ -111,6 +112,7 @@ func _ready() -> void:
 	print("Piñata Legends iniciado: ¡Pastorcitos (Azul) vs Diablitos (Rojo)!")
 
 
+## Registra referencias a los jugadores azul y rojo y conecta sus señales de dulces.
 func _connect_players() -> void:
 	var players_node := get_node_or_null("Players")
 	if players_node == null:
@@ -126,6 +128,7 @@ func _connect_players() -> void:
 			child.candies_dropped.connect(_on_player_candies_dropped)
 
 
+## Configura el pivote orbital con SpringArm3D (TPS) y la cámara cenital, iniciando en vista isométrica.
 func _setup_cameras() -> void:
 	# Reutilizar o crear el pivote orbital + SpringArm3D para resolución de colisiones
 	_tps_pivot = get_node_or_null("ThirdPersonPivot") as Node3D
@@ -186,6 +189,7 @@ func _setup_cameras() -> void:
 	set_camera_mode("isometric")
 
 
+## Gestiona el cambio de cámaras (F1-F4), captura/centrado de mouse en TPS y zoom con la rueda.
 func _unhandled_input(event: InputEvent) -> void:
 	if Engine.is_editor_hint():
 		return
@@ -227,27 +231,32 @@ func _unhandled_input(event: InputEvent) -> void:
 				_tps_recenter_active = false
 
 
+## Cambia el nivel de zoom de la cámara cenital avanzando o retrocediendo en cenital_zoom_levels.
 func _step_cenital_zoom(delta_idx: int) -> void:
 	if cenital_zoom_levels.is_empty():
 		return
 	_cenital_zoom_idx = clampi(_cenital_zoom_idx + delta_idx, 0, cenital_zoom_levels.size() - 1)
 
 
+## Devuelve el índice actual de zoom de la cámara cenital.
 func get_cenital_zoom_level() -> int:
 	return _cenital_zoom_idx
 
 
+## Devuelve la distancia/altura objetivo correspondiente al nivel de zoom cenital activo.
 func get_cenital_target_height() -> float:
 	if cenital_zoom_levels.is_empty():
 		return 7.5
 	return cenital_zoom_levels[clampi(_cenital_zoom_idx, 0, cenital_zoom_levels.size() - 1)]
 
 
+## Activa o libera la captura del cursor del ratón para la cámara en tercera persona.
 func _set_mouse_captured(captured: bool) -> void:
 	_tps_mouse_captured = captured
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if captured else Input.MOUSE_MODE_VISIBLE
 
 
+## Inicia una reorientación suave de la cámara TPS detrás de la espalda del jugador objetivo.
 func _recenter_tps_camera() -> void:
 	if _camera_target == null:
 		return
@@ -259,14 +268,17 @@ func _recenter_tps_camera() -> void:
 		_tps_recenter_active = true
 
 
+## Indica si está activa la vista en tercera persona (azul o rojo).
 func is_third_person_active() -> bool:
 	return _camera_mode == "blue" or _camera_mode == "red"
 
 
+## Devuelve el modo de cámara activo ("isometric", "blue", "red" o "cenital").
 func get_camera_mode() -> String:
 	return _camera_mode
 
 
+## Cambia entre vista isométrica (F3), tercera persona azul/rojo (F1/F2) y cenital (F4).
 func set_camera_mode(mode: String) -> void:
 	_camera_mode = mode
 	_tps_mouse_delta = Vector2.ZERO
@@ -322,6 +334,7 @@ func set_camera_mode(mode: String) -> void:
 		_set_mouse_captured(false)
 
 
+## Calcula la posición 3D de la cámara cenital según distancia y ángulo de inclinación.
 func _compute_cenital_cam_pos(target: Node3D, dist: float, angle_deg: float) -> Vector3:
 	var scale_y := maxf(1.0, target.scale.y)
 	var eff_dist := dist * scale_y
@@ -330,6 +343,7 @@ func _compute_cenital_cam_pos(target: Node3D, dist: float, angle_deg: float) -> 
 	return pivot + Vector3(0.0, eff_dist * sin(rad), eff_dist * cos(rad))
 
 
+## Posiciona instantáneamente la cámara cenital sobre el objetivo sin interpolación inicial.
 func _snap_cenital_camera_to_target() -> void:
 	if _cenital_camera == null or _camera_target == null:
 		return
@@ -340,6 +354,7 @@ func _snap_cenital_camera_to_target() -> void:
 	_cenital_camera.reset_physics_interpolation()
 
 
+## Actualiza ángulo (teclas 8/9), zoom y seguimiento suave de la cámara cenital en cada tick de física.
 func _update_cenital_camera(delta: float) -> void:
 	if _cenital_camera == null or _camera_target == null or not is_instance_valid(_camera_target):
 		return
@@ -364,6 +379,7 @@ func _update_cenital_camera(delta: float) -> void:
 	_cenital_camera.look_at(look_pt, Vector3.UP)
 
 
+## Inicializa yaw y pitch de la cámara TPS detrás de la dirección hacia donde mira el jugador.
 func _init_tps_angles_for_target(target: Node3D) -> void:
 	var forward_dir := -target.global_transform.basis.z
 	forward_dir.y = 0.0
@@ -377,6 +393,7 @@ func _init_tps_angles_for_target(target: Node3D) -> void:
 	_tps_pitch_smooth = _tps_pitch
 
 
+## Calcula la posición del pivote sobre el hombro del jugador considerando escala y modo bloqueo.
 func _compute_tps_pivot_pos(target: Node3D, yaw: float) -> Vector3:
 	var scale_y := maxf(1.0, target.scale.y)
 	var is_blocking := bool(target.get("_is_blocking")) if target.get("_is_blocking") != null else false
@@ -385,6 +402,7 @@ func _compute_tps_pivot_pos(target: Node3D, yaw: float) -> Vector3:
 	return target.global_position + Vector3(0.0, tps_follow_height * scale_y, 0.0) + right_vec * (tps_shoulder_offset * shoulder_mult * scale_y)
 
 
+## Coloca instantáneamente el pivote y SpringArm3D sobre el objetivo al activar la vista TPS.
 func _snap_tps_camera_to_target() -> void:
 	if _tps_pivot == null or _camera_target == null:
 		return
@@ -395,6 +413,7 @@ func _snap_tps_camera_to_target() -> void:
 		_tps_spring_arm.spring_length = tps_follow_distance * maxf(1.0, _camera_target.scale.y)
 
 
+## Actualiza órbita con mouse, lag exponencial, auto-órbita y FOV dinámico de la cámara TPS.
 func _update_tps_camera(delta: float) -> void:
 	if _tps_pivot == null or _tps_camera == null or _camera_target == null or not is_instance_valid(_camera_target):
 		return
@@ -456,6 +475,7 @@ func _update_tps_camera(delta: float) -> void:
 		_tps_spring_arm.spring_length = lerpf(_tps_spring_arm.spring_length, target_dist, frame_t)
 
 
+## Recopila los Marker3D de CandySpawners para gestionar la aparición de dulces en el mapa.
 func _collect_spawn_markers() -> void:
 	var container := get_node_or_null("Spawners/CandySpawners")
 	if container == null:
@@ -465,11 +485,13 @@ func _collect_spawn_markers() -> void:
 			_spawn_markers.append(child)
 
 
+## Genera un dulce inicial en cada punto de spawn registrado.
 func _spawn_initial_candies() -> void:
 	for i in range(_spawn_markers.size()):
 		_spawn_candy_at_slot(i)
 
 
+## Instancia un CandyPickup en el slot indicado si no existe ya uno activo en ese punto.
 func _spawn_candy_at_slot(slot_idx: int) -> void:
 	if slot_idx < 0 or slot_idx >= _spawn_markers.size():
 		return
@@ -484,6 +506,7 @@ func _spawn_candy_at_slot(slot_idx: int) -> void:
 	_active_slot_candies[slot_idx] = candy
 
 
+## Programa el respawn de un dulce tras candy_respawn_time segundos cuando un slot es recolectado.
 func _on_candy_collected(slot_idx: int) -> void:
 	if slot_idx < 0:
 		return
@@ -494,6 +517,7 @@ func _on_candy_collected(slot_idx: int) -> void:
 	)
 
 
+## Esparce en el suelo los dulces soltados por un jugador al recibir un golpe.
 func _on_player_candies_dropped(world_pos: Vector3, amount: int) -> void:
 	for i in range(amount):
 		var angle := (TAU / maxf(1.0, float(amount))) * float(i) + randf() * 0.5
@@ -509,6 +533,7 @@ func _on_player_candies_dropped(world_pos: Vector3, amount: int) -> void:
 		_candies_container.add_child(candy)
 
 
+## Actualiza la etiqueta del HUD con la cantidad de dulces que carga J1 o J2.
 func _on_player_candies_changed(p_id: int, _team: String, count: int) -> void:
 	if p_id == 1 and _p1_label != null:
 		_p1_label.text = "J1 PASTORCITO (Azul)\nDulces: %d" % count
@@ -516,6 +541,7 @@ func _on_player_candies_changed(p_id: int, _team: String, count: int) -> void:
 		_p2_label.text = "J2 DIABLITO (Rojo)\nDulces: %d" % count
 
 
+## Actualiza en el tick de física la cámara activa (cenital o tercera persona).
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
@@ -525,6 +551,7 @@ func _physics_process(delta: float) -> void:
 		_update_tps_camera(delta)
 
 
+## Actualiza el reloj, la barra de progreso, el desplazamiento de la piñata y verifica victoria.
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
@@ -574,20 +601,24 @@ func register_candy_hit(team: String, candy_weight: float) -> void:
 
 
 ## Compatibilidad con el script de prototipo del mapa (add_points).
+## Compatibilidad con llamadas externas para sumar puntos a un equipo.
 func add_points(team: String, amount: float) -> void:
 	register_candy_hit(team, amount)
 
 
+## Finaliza la partida a favor de Pastorcitos si la piñata alcanza la zona de meta azul.
 func _on_blue_goal_entered(body: Node3D) -> void:
 	if match_active and body == pinata:
 		_end_match("pastorcitos", "¡GANAN LOS PASTORCITOS (AZUL)!\nPresiona R para jugar de nuevo")
 
 
+## Finaliza la partida a favor de Diablitos si la piñata alcanza la zona de meta roja.
 func _on_red_goal_entered(body: Node3D) -> void:
 	if match_active and body == pinata:
 		_end_match("diablitos", "¡GANAN LOS DIABLITOS (ROJO)!\nPresiona R para jugar de nuevo")
 
 
+## Decide al ganador o empate cuando el temporizador de la partida llega a cero.
 func _on_match_timer_timeout() -> void:
 	if not match_active:
 		return
@@ -599,6 +630,7 @@ func _on_match_timer_timeout() -> void:
 		_end_match("empate", "¡EMPATE!\nPresiona R para jugar de nuevo")
 
 
+## Detiene la partida, muestra el banner ganador y activa la animación de victoria en el equipo ganador.
 func _end_match(winner_team: String, winner_message: String) -> void:
 	match_active = false
 	if match_timer:
@@ -615,6 +647,7 @@ func _end_match(winner_team: String, winner_message: String) -> void:
 	match_ended.emit(winner_team, winner_message)
 
 
+## Construye dinámicamente el CanvasLayer del HUD con marcadores, barra, leyenda y banner final.
 func _setup_hud() -> void:
 	var hud := CanvasLayer.new()
 	hud.name = "HUD"

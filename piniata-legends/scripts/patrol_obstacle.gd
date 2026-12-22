@@ -14,6 +14,7 @@ var _origin: Vector3
 var _time: float = 0.0
 
 
+## Guarda la posición inicial de patrulla y conecta el Area3D de peligro.
 func _ready() -> void:
 	_origin = position
 	var hazard_area := get_node_or_null("HazardArea") as Area3D
@@ -21,6 +22,7 @@ func _ready() -> void:
 		hazard_area.body_entered.connect(_on_hazard_body_entered)
 
 
+## Desplaza el obstáculo en vaivén sinusoidal entre su origen y patrol_offset mientras gira sobre Y.
 func _physics_process(delta: float) -> void:
 	_time += delta * patrol_speed
 	var t := (sin(_time) + 1.0) * 0.5
@@ -28,6 +30,7 @@ func _physics_process(delta: float) -> void:
 	rotation.y += spin_speed * delta
 
 
+## Empuja al jugador que toca el área de peligro y le hace soltar dulces.
 func _on_hazard_body_entered(body: Node3D) -> void:
 	if body is CharacterBody3D:
 		player_hit.emit(body)

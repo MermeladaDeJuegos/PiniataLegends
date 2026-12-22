@@ -75,6 +75,7 @@ signal candies_changed(player_id: int, team: String, count: int)
 signal candies_dropped(world_pos: Vector3, amount: int)
 
 
+## Configura parámetros físicos de pendientes, valida propiedades exportadas y construye el modelo 3D.
 func _ready() -> void:
 	add_to_group("players")
 	_apply_safe_export_defaults()
@@ -91,6 +92,7 @@ func _ready() -> void:
 		play_anim("Idle", 0.0, true)
 
 
+## Restaura valores por defecto seguros si las propiedades exportadas quedaron en cero tras recargar el script.
 func _apply_safe_export_defaults() -> void:
 	if move_speed <= 0.1: move_speed = 7.5
 	if sprint_multiplier <= 0.1: sprint_multiplier = 1.40
@@ -108,6 +110,7 @@ func _apply_safe_export_defaults() -> void:
 	if pastorcito_yaw_offset_deg == 0.0: pastorcito_yaw_offset_deg = 180.0
 
 
+## Crea un CollisionShape3D en forma de cápsula si el nodo aún no tiene colisión.
 func _ensure_collision() -> void:
 	if get_node_or_null("CollisionShape3D") == null:
 		var col := CollisionShape3D.new()
@@ -120,6 +123,7 @@ func _ensure_collision() -> void:
 		add_child(col)
 
 
+## Limpia y reconstruye la jerarquía visual del jugador (Pastorcito o Diablito) según su equipo.
 func _rebuild_visual() -> void:
 	var old_vis := get_node_or_null("Visual")
 	if old_vis != null:
@@ -189,6 +193,7 @@ func _rebuild_visual() -> void:
 		vis.add_child(horn)
 
 
+## Instancia el modelo FBX correspondiente, crea el aro de equipo y conecta esqueleto y animaciones.
 func _build_character_3d_visual(vis: Node3D, model_scene: PackedScene, ring_col: Color) -> void:
 	var model := model_scene.instantiate() as Node3D
 	model.name = "PastorcitoModel" if team == "pastorcitos" else "DiablitoModel"
@@ -227,6 +232,7 @@ func _build_character_3d_visual(vis: Node3D, model_scene: PackedScene, ring_col:
 		play_anim("Idle", 0.0, true)
 
 
+## Detecta el prefijo de nombres de animación usado por el AnimationPlayer del FBX importado.
 func _detect_anim_prefix() -> void:
 	_anim_prefix = ""
 	if _anim_player == null:
@@ -248,6 +254,7 @@ func _detect_anim_prefix() -> void:
 			return
 
 
+## Busca recursivamente el primer nodo Skeleton3D dentro de la jerarquía del modelo instanciado.
 func _find_first_skeleton(node: Node) -> Skeleton3D:
 	if node is Skeleton3D:
 		return node as Skeleton3D
@@ -258,6 +265,7 @@ func _find_first_skeleton(node: Node) -> Skeleton3D:
 	return null
 
 
+## Configura el modo de repetición (loop lineal o sin loop) para todas las animaciones importadas.
 func _configure_animation_loops() -> void:
 	if _anim_player == null:
 		return
@@ -276,6 +284,7 @@ func _configure_animation_loops() -> void:
 				anim.loop_mode = Animation.LOOP_NONE
 
 
+## Adjunta un BoneAttachment3D en Carry_Socket para mostrar el bulto de dulces frente al pecho.
 func _setup_carry_socket_visual() -> void:
 	if _skeleton == null:
 		return
@@ -305,6 +314,7 @@ func _setup_carry_socket_visual() -> void:
 	_carried_visual = bundle
 
 
+## Resuelve el nombre completo de una animación a partir de su nombre corto y el prefijo detectado.
 func _resolve_anim_name(short_name: String) -> String:
 	if _anim_player == null:
 		return ""
@@ -324,6 +334,7 @@ func _resolve_anim_name(short_name: String) -> String:
 	return ""
 
 
+## Reproduce una animación por nombre corto con mezcla suave y reinicio opcional.
 func play_anim(short_name: String, blend: float = 0.14, force_restart: bool = false) -> bool:
 	if _anim_player == null:
 		return false
@@ -339,22 +350,26 @@ func play_anim(short_name: String, blend: float = 0.14, force_restart: bool = fa
 	return true
 
 
+## Devuelve la lista completa de animaciones disponibles en el AnimationPlayer del personaje.
 func get_available_animations() -> PackedStringArray:
 	if _anim_player == null:
 		return PackedStringArray()
 	return _anim_player.get_animation_list()
 
 
+## Devuelve el nombre corto de la animación que se está reproduciendo actualmente.
 func get_current_anim_name() -> String:
 	return _current_anim
 
 
+## Activa el estado de victoria, bloquea controles y reproduce la animación de celebración.
 func play_victory() -> void:
 	_is_victory = true
 	_action_lock_timer = 10.0
 	play_anim("Victory", 0.12, true)
 
 
+## Procesa movimiento relativo a cámara, inercia, rotación suave, saltos, colisiones y animaciones.
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
@@ -476,6 +491,7 @@ func _physics_process(delta: float) -> void:
 	_prev_yaw = rotation.y
 
 
+## Selecciona la animación adecuada según el estado actual y ajusta speed_scale para evitar deslizamiento.
 func _update_locomotion_animation(jumped_this_frame: bool, is_sprinting: bool, moving_backward: bool) -> void:
 	if _anim_player == null:
 		return
@@ -541,6 +557,7 @@ func _update_locomotion_animation(jumped_this_frame: bool, is_sprinting: bool, m
 		play_anim("Idle", 0.18)
 
 
+## Rota suavemente el personaje hacia la dirección objetivo mediante interpolación esférica (Slerp).
 func _slerp_yaw_toward(dir: Vector3, delta: float, turn_speed: float) -> void:
 	var target_yaw := atan2(-dir.x, -dir.z)
 	var current_quat := Quaternion(Vector3.UP, rotation.y)
@@ -550,6 +567,7 @@ func _slerp_yaw_toward(dir: Vector3, delta: float, turn_speed: float) -> void:
 	rotation.y = blended.get_euler().y
 
 
+## Permite subir pequeños desniveles o bordes de plataformas (step offset) sin atascarse.
 func _try_step_up(move_dir: Vector3, delta: float) -> void:
 	var motion := Vector3(move_dir.x, 0.0, move_dir.z).normalized() * maxf(0.18, Vector2(velocity.x, velocity.z).length() * delta * 1.5)
 	if not test_move(global_transform, motion):
@@ -561,6 +579,7 @@ func _try_step_up(move_dir: Vector3, delta: float) -> void:
 		velocity.y = maxf(velocity.y, 0.0)
 
 
+## Indica si la vista actual corresponde a la cámara en tercera persona (F1 o F2).
 func _is_third_person_camera_active() -> bool:
 	var scene := get_tree().current_scene
 	if scene != null and scene.has_method("is_third_person_active"):
@@ -569,6 +588,7 @@ func _is_third_person_camera_active() -> bool:
 	return cam != null and cam.name == "ThirdPersonCamera3D"
 
 
+## Obtiene el vector frontal horizontal de la cámara activa en el plano XZ.
 func _get_camera_horizontal_forward() -> Vector3:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
@@ -578,6 +598,7 @@ func _get_camera_horizontal_forward() -> Vector3:
 	return fwd.normalized() if fwd.length_squared() > 0.0001 else Vector3.FORWARD
 
 
+## Lee la entrada direccional cruda del jugador (WASD para J1 o Flechas para J2).
 func _read_raw_move_input() -> Vector2:
 	var x := 0.0
 	var y := 0.0
@@ -595,6 +616,7 @@ func _read_raw_move_input() -> Vector2:
 	return v.normalized() if v.length() > 1.0 else v
 
 
+## Proyecta la entrada 2D del jugador al espacio 3D del mundo o relativa a la cámara en tercera persona.
 func _transform_input_to_world(raw: Vector2, use_camera_relative: bool) -> Vector3:
 	if raw.length_squared() < 0.0001:
 		return Vector3.ZERO
@@ -619,42 +641,49 @@ func _transform_input_to_world(raw: Vector2, use_camera_relative: bool) -> Vecto
 	return world_vec.normalized() if world_vec.length() > 1.0 else world_vec
 
 
+## Devuelve true si el botón de salto del jugador está presionado.
 func _read_jump_pressed() -> bool:
 	if player_id == 1:
 		return Input.is_key_pressed(KEY_SPACE)
 	return Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_KP_ENTER)
 
 
+## Devuelve true si el botón de correr (sprint) del jugador está presionado.
 func _read_sprint_pressed() -> bool:
 	if player_id == 1:
 		return Input.is_key_pressed(KEY_SHIFT)
 	return Input.is_key_pressed(KEY_N)
 
 
+## Devuelve true si el botón de agacharse del jugador está presionado.
 func _read_crouch_pressed() -> bool:
 	if player_id == 1:
 		return Input.is_key_pressed(KEY_C) or Input.is_key_pressed(KEY_CTRL)
 	return Input.is_key_pressed(KEY_M)
 
 
+## Devuelve true si el botón de bloqueo con bastón/trinche está presionado.
 func _read_block_pressed() -> bool:
 	if player_id == 1:
 		return Input.is_key_pressed(KEY_F)
 	return Input.is_key_pressed(KEY_COMMA)
 
 
+## Devuelve true si el botón de lanzar dulce está presionado.
 func _read_throw_pressed() -> bool:
 	if player_id == 1:
 		return Input.is_key_pressed(KEY_E)
 	return Input.is_key_pressed(KEY_K) or Input.is_key_pressed(KEY_SLASH)
 
 
+## Devuelve true si el botón de ataque cuerpo a cuerpo está presionado.
 func _read_melee_pressed() -> bool:
 	if player_id == 1:
 		return Input.is_key_pressed(KEY_Q)
 	return Input.is_key_pressed(KEY_L) or Input.is_key_pressed(KEY_PERIOD)
 
 
+## Intenta recolectar un dulce si no se alcanzó max_candies, actualiza escala y emite candies_changed.
 func try_collect_candy() -> bool:
 	if carried_candies >= max_candies:
 		return false
@@ -664,6 +693,7 @@ func try_collect_candy() -> bool:
 	return true
 
 
+## Ajusta la escala del personaje y la visibilidad/tamaño del bulto de dulces según carried_candies.
 func _update_scale() -> void:
 	var s := 1.0 + float(carried_candies) * scale_per_candy
 	scale = Vector3(s, s, s)
@@ -673,6 +703,7 @@ func _update_scale() -> void:
 		_carried_visual.scale = Vector3.ONE * minf(b_scale, 1.8)
 
 
+## Lanza un proyectil de dulce hacia la piñata y reproduce la animación de lanzamiento según el peso.
 func _throw_candy() -> void:
 	if carried_candies <= 0:
 		return
@@ -717,6 +748,7 @@ func _throw_candy() -> void:
 	proj.setup(team, start_pos, launch_vel, 8.0)
 
 
+## Ejecuta el ataque cuerpo a cuerpo con bastón/trinche y empuja a rivales dentro de melee_range.
 func _perform_melee() -> void:
 	_melee_timer = melee_cooldown
 	_action_lock_timer = 0.62
@@ -742,11 +774,13 @@ func _perform_melee() -> void:
 			other_p.take_hit(push * 13.5, 2)
 
 
+## Hace soltar dulces al jugador aplicando un impulso hacia atrás.
 func drop_candy(amount: int = 2) -> void:
 	var push_dir := -_facing
 	take_hit(push_dir * 10.0, amount)
 
 
+## Aplica retroceso por impacto y suelta dulces (mitigado si el jugador está bloqueando).
 func take_hit(impulse: Vector3, drop_amount: int) -> void:
 	if _hazard_invuln > 0.0 and drop_amount <= 0:
 		return

@@ -16,11 +16,13 @@ var wobble_angle: float = 0.0
 var wobble_velocity: float = 0.0
 
 
+## Conecta el área de captura de dulces de la piñata al iniciar la escena.
 func _ready() -> void:
 	if candy_catch_area and not candy_catch_area.body_entered.is_connected(_on_candy_catch_body_entered):
 		candy_catch_area.body_entered.connect(_on_candy_catch_body_entered)
 
 
+## Simula el resorte amortiguado (spring-damper) que produce el bamboleo físico de la piñata.
 func _process(delta: float) -> void:
 	# Simulación de resorte (Spring Damper) para el bamboleo físico
 	var spring_force: float = -spring_stiffness * wobble_angle
@@ -32,10 +34,12 @@ func _process(delta: float) -> void:
 		wobble_pivot.rotation.z = clamp(wobble_angle, -max_wobble_rad, max_wobble_rad)
 
 
+## Aplica un impulso angular al bamboleo proporcional al peso y dirección del impacto.
 func apply_wobble(direction: float, weight: float) -> void:
 	wobble_velocity += direction * clamp(weight * 0.25, 0.8, 4.5)
 
 
+## Detecta proyectiles de dulce entrantes, extrae su equipo/peso y emite la señal candy_hit.
 func _on_candy_catch_body_entered(body: Node3D) -> void:
 	if not (body is RigidBody3D):
 		return

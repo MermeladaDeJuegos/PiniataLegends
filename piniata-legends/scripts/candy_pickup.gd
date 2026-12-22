@@ -13,18 +13,21 @@ var _spawn_index: int = -1
 signal collected(spawn_index: int)
 
 
+## Registra la altura base, conecta la señal de colisión y genera la malla visual del caramelo.
 func _ready() -> void:
 	_base_y = position.y
 	body_entered.connect(_on_body_entered)
 	_build_visual()
 
 
+## Configura el índice del punto de spawn, el retraso de recogida y el color del caramelo.
 func configure_spawn(spawn_index: int, delay: float = 0.0, tint: Color = Color(1.0, 0.35, 0.65)) -> void:
 	_spawn_index = spawn_index
 	pickup_delay = delay
 	set_meta("candy_tint", tint)
 
 
+## Construye la colisión esférica y los meshes procedurales del caramelo con sus envoltorios.
 func _build_visual() -> void:
 	if get_node_or_null("Visual") != null:
 		return
@@ -76,6 +79,7 @@ func _build_visual() -> void:
 		visual.add_child(wrapper)
 
 
+## Anima la flotación vertical y rotación continua del caramelo y descuenta el delay inicial.
 func _process(delta: float) -> void:
 	_elapsed += delta
 	if pickup_delay > 0.0:
@@ -86,6 +90,7 @@ func _process(delta: float) -> void:
 		visual.rotation.y += spin_speed * delta
 
 
+## Entrega el dulce al jugador que entra en el área, emite collected y libera el nodo.
 func _on_body_entered(body: Node3D) -> void:
 	if pickup_delay > 0.0:
 		return

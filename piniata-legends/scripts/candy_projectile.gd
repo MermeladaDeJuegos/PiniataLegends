@@ -7,6 +7,7 @@ var _lifetime: float = 4.5
 var _consumed: bool = false
 
 
+## Inicializa el proyectil con equipo, posición inicial, velocidad parabólica, fuerza y física.
 func setup(p_team: String, start_pos: Vector3, launch_velocity: Vector3, p_strength: float = 8.0) -> void:
 	team = p_team
 	hit_strength = p_strength
@@ -19,6 +20,7 @@ func setup(p_team: String, start_pos: Vector3, launch_velocity: Vector3, p_stren
 	_build_visual()
 
 
+## Crea el colisionador y el modelo visual del proyectil teñido según el equipo lanzador.
 func _build_visual() -> void:
 	if get_node_or_null("CollisionShape3D") != null:
 		return
@@ -57,12 +59,14 @@ func _build_visual() -> void:
 		add_child(wrapper)
 
 
+## Descuenta el tiempo de vida del proyectil y lo elimina al expirar.
 func _process(delta: float) -> void:
 	_lifetime -= delta
 	if _lifetime <= 0.0:
 		queue_free()
 
 
+## Marca el proyectil como consumido al impactar la piñata para evitar doble conteo y lo libera.
 func consume_on_pinata() -> bool:
 	if _consumed:
 		return false
