@@ -1,0 +1,790 @@
+[gd_scene format=3 uid="uid://c06olm4minpxh"]
+
+[ext_resource type="Script" uid="uid://c0xrubxeoasu6" path="res://scripts/pinata_legends_match.gd" id="1_8snxh"]
+[ext_resource type="Script" uid="uid://crajhe3sr37ho" path="res://scripts/patrol_obstacle.gd" id="2_viwng"]
+[ext_resource type="Script" uid="uid://oqlre0v67j18" path="res://scripts/pinata_objective.gd" id="3_vyssv"]
+[ext_resource type="Script" uid="uid://b0dktrmw5yvq1" path="res://scripts/pinata_player.gd" id="4_viwng"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_c6xo8"]
+sky_top_color = Color(0.3019608, 0.6156863, 0.8784314, 1)
+sky_horizon_color = Color(0.9490196, 0.8156863, 0.6431373, 1)
+ground_horizon_color = Color(0.8509804, 0.78039217, 0.6392157, 1)
+
+[sub_resource type="Sky" id="Sky_2esuc"]
+sky_material = SubResource("ProceduralSkyMaterial_c6xo8")
+
+[sub_resource type="Environment" id="Environment_k0dvu"]
+background_mode = 2
+sky = SubResource("Sky_2esuc")
+ambient_light_source = 3
+ambient_light_energy = 0.75
+tonemap_mode = 2
+glow_enabled = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0c8dm"]
+albedo_color = Color(0.3046875, 0.27941388, 0.22886665, 1)
+metallic_specular = 0.06
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cmjdm"]
+albedo_color = Color(0.43137255, 0.29411766, 0.16470589, 1)
+roughness = 0.75
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ekthx"]
+albedo_color = Color(0.78039217, 0.60784316, 0.41960785, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_d1qp5"]
+albedo_color = Color(0.7490196, 0.4871382, 0.13058989, 1)
+metallic_specular = 0.12
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_spgh3"]
+albedo_color = Color(0.8784314, 0.7882353, 0.6156863, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_asy3r"]
+albedo_color = Color(0.72156864, 0.54901963, 0.36862746, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vxlhq"]
+albedo_color = Color(0.30980393, 0.5803922, 0.27450982, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_slwio"]
+albedo_color = Color(0.70980394, 0.6901961, 0.6392157, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_n632r"]
+albedo_color = Color(0.22745098, 0.70980394, 0.92156863, 1)
+roughness = 0.15
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5a6jl"]
+albedo_color = Color(0.5411765, 0.3529412, 0.19607843, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2n8pv"]
+albedo_color = Color(0.18431373, 0.56078434, 0.35686275, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_08w45"]
+albedo_color = Color(0.9019608, 0.49411765, 0.13333334, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_g4y8m"]
+albedo_color = Color(0.8509804, 0.7019608, 0.2627451, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_c5bt0"]
+albedo_color = Color(0.8392157, 0.4862745, 0.2901961, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dgksa"]
+albedo_color = Color(0.1764706, 0.4509804, 0.8509804, 1)
+roughness = 0.65
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ecdvn"]
+albedo_color = Color(0.11764706, 0.30588236, 0.61960787, 1)
+roughness = 0.75
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_vjkyp"]
+size = Vector3(12, 4, 12)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8aowc"]
+albedo_color = Color(0.8509804, 0.21960784, 0.21960784, 1)
+roughness = 0.65
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6i2u5"]
+albedo_color = Color(0.6, 0.12156863, 0.12156863, 1)
+roughness = 0.75
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_mybei"]
+size = Vector3(12, 4, 12)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ru0l7"]
+albedo_color = Color(1, 0.84705883, 0.3019608, 1)
+roughness = 0.4
+emission_enabled = true
+emission = Color(1, 0.7490196, 0, 1)
+emission_energy_multiplier = 0.8
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_oyhjj"]
+size = Vector3(1.8, 1.8, 1.8)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mimer"]
+albedo_color = Color(1, 0.41960785, 0.16862746, 1)
+roughness = 0.45
+emission_enabled = true
+emission = Color(1, 0.27058825, 0, 1)
+emission_energy_multiplier = 0.4
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_k2rvp"]
+size = Vector3(2.2, 2.2, 2.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_6vmws"]
+size = Vector3(1.8, 1.8, 1.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_h7oto"]
+size = Vector3(2.2, 2.2, 2.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_euyuw"]
+size = Vector3(1.8, 1.8, 1.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_x7c3w"]
+size = Vector3(2.2, 2.2, 2.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_gpyph"]
+size = Vector3(1.8, 1.8, 1.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_2d2kh"]
+size = Vector3(2.2, 2.2, 2.2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_je0ew"]
+albedo_color = Color(0.9019608, 0.18039216, 0.5411765, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pwjhi"]
+albedo_color = Color(0.14117648, 0.7764706, 0.8627451, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kjxkx"]
+albedo_color = Color(1, 0.83137256, 0.23137255, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_avmjw"]
+albedo_color = Color(0.5568628, 0.26666668, 0.6784314, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_oiyv0"]
+albedo_color = Color(0.7607843, 0.63529414, 0.4392157, 1)
+roughness = 0.9
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_4xxcx"]
+radius = 2.4
+
+[node name="Map_PinataLegends" type="Node3D" unique_id=1088492053]
+script = ExtResource("1_8snxh")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=100026200]
+environment = SubResource("Environment_k0dvu")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1545989270]
+transform = Transform3D(0.81915206, 0.45198438, -0.35312894, 0, 0.6156615, 0.7880107, 0.57357645, -0.6455006, 0.5043204, 0, 0, 0)
+light_color = Color(1, 0.9529412, 0.85882354, 1)
+light_energy = 1.25
+shadow_enabled = true
+
+[node name="OverviewCamera3D" type="Camera3D" parent="." unique_id=1089824581]
+transform = Transform3D(1, 0, 0, 0, 0.6486521, 0.76108503, 0, -0.76108503, 0.6486521, 0, 44, 39)
+current = true
+fov = 52.0
+
+[node name="MatchTimer" type="Timer" parent="." unique_id=2070126016]
+wait_time = 180.0
+one_shot = true
+
+[node name="LevelGeometry" type="CSGCombiner3D" parent="." unique_id=1482345228]
+use_collision = true
+
+[node name="Floor_Ground" type="CSGBox3D" parent="LevelGeometry" unique_id=2122432207]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+size = Vector3(80, 1, 45)
+material = SubResource("StandardMaterial3D_0c8dm")
+
+[node name="TugOfWarRail" type="CSGBox3D" parent="LevelGeometry" unique_id=1706537832]
+transform = Transform3D(0.9079594, 0, 0.41905817, 0, 1, 0, -0.41905817, 0, 0.9079594, 0, -0.01, 0)
+size = Vector3(71.5891, 0.08, 1.2)
+material = SubResource("StandardMaterial3D_cmjdm")
+
+[node name="CentralPit_Cutout" type="CSGCylinder3D" parent="LevelGeometry" unique_id=1625784638]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+operation = 2
+radius = 8.0
+height = 2.2
+sides = 32
+material = SubResource("StandardMaterial3D_ekthx")
+
+[node name="CentralPit_Floor" type="CSGCylinder3D" parent="LevelGeometry" unique_id=367617778]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.2, 0)
+radius = 8.2
+height = 0.4
+sides = 32
+material = SubResource("StandardMaterial3D_ekthx")
+
+[node name="Ramps_CentralPit" type="Node3D" parent="LevelGeometry" unique_id=29091845]
+
+[node name="Ramp_North" type="CSGBox3D" parent="LevelGeometry/Ramps_CentralPit" unique_id=1299862300]
+transform = Transform3D(1, 0, 0, 0, 0.9751329, -0.22162111, 0, 0.22162111, 0.9751329, 0, -0.695, -5.9560533)
+use_collision = true
+size = Vector3(3, 0.4, 4.5)
+material = SubResource("StandardMaterial3D_d1qp5")
+
+[node name="Ramp_South" type="CSGBox3D" parent="LevelGeometry/Ramps_CentralPit" unique_id=467894917]
+transform = Transform3D(1, 0, 0, 0, 0.9751329, 0.22162111, 0, -0.22162111, 0.9751329, 0, -0.695, 5.854416)
+use_collision = true
+size = Vector3(3, 0.4, 4.5)
+material = SubResource("StandardMaterial3D_d1qp5")
+
+[node name="Ramp_East" type="CSGBox3D" parent="LevelGeometry/Ramps_CentralPit" unique_id=1435428609]
+transform = Transform3D(0.9751329, -0.22162111, 0, 0.22162111, 0.9751329, 0, 0, 0, 1, 5.9291315, -0.695, 0)
+use_collision = true
+size = Vector3(4.5, 0.4, 3)
+material = SubResource("StandardMaterial3D_d1qp5")
+
+[node name="Ramp_West" type="CSGBox3D" parent="LevelGeometry/Ramps_CentralPit" unique_id=1545063011]
+transform = Transform3D(0.9751329, 0.22162111, 0, -0.22162111, 0.9751329, 0, 0, 0, 1, -5.9041243, -0.695, 0)
+use_collision = true
+size = Vector3(4.5, 0.4, 3)
+material = SubResource("StandardMaterial3D_d1qp5")
+
+[node name="ElevatedPlatforms" type="Node3D" parent="LevelGeometry" unique_id=474951093]
+
+[node name="Platform_NW" type="CSGBox3D" parent="LevelGeometry/ElevatedPlatforms" unique_id=215875380]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 1, -15.5)
+use_collision = true
+size = Vector3(10, 2, 8)
+material = SubResource("StandardMaterial3D_spgh3")
+
+[node name="Platform_NW_Ramp" type="CSGBox3D" parent="LevelGeometry/ElevatedPlatforms" unique_id=144363996]
+transform = Transform3D(0.9486833, 0.31622776, 0, -0.31622776, 0.9486833, 0, 0, 0, 1, -10, 0.82, -15.5)
+use_collision = true
+size = Vector3(6.35, 0.4, 3)
+material = SubResource("StandardMaterial3D_d1qp5")
+
+[node name="Platform_SE" type="CSGBox3D" parent="LevelGeometry/ElevatedPlatforms" unique_id=992529579]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 1, 15.5)
+use_collision = true
+size = Vector3(10, 2, 8)
+material = SubResource("StandardMaterial3D_spgh3")
+
+[node name="Platform_SE_Ramp" type="CSGBox3D" parent="LevelGeometry/ElevatedPlatforms" unique_id=995215457]
+transform = Transform3D(0.9486833, -0.31622776, 0, 0.31622776, 0.9486833, 0, 0, 0, 1, 10, 0.82, 15.5)
+use_collision = true
+size = Vector3(6.35, 0.4, 3)
+material = SubResource("StandardMaterial3D_d1qp5")
+
+[node name="CoverWalls" type="Node3D" parent="LevelGeometry" unique_id=1817863170]
+
+[node name="CoverWall_NW" type="CSGBox3D" parent="LevelGeometry/CoverWalls" unique_id=1080096727]
+transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, -9.8, 1.25, -9.2)
+use_collision = true
+size = Vector3(4, 2.5, 1)
+material = SubResource("StandardMaterial3D_asy3r")
+
+[node name="CoverWall_NW_Foliage" type="CSGBox3D" parent="LevelGeometry/CoverWalls" unique_id=531077305]
+transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, -9.8, 2.75, -9.2)
+size = Vector3(3.6, 0.6, 0.8)
+material = SubResource("StandardMaterial3D_vxlhq")
+
+[node name="CoverWall_NE" type="CSGBox3D" parent="LevelGeometry/CoverWalls" unique_id=1272234847]
+transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70710677, 9.8, 1.25, -9.2)
+use_collision = true
+size = Vector3(4, 2.5, 1)
+material = SubResource("StandardMaterial3D_asy3r")
+
+[node name="CoverWall_NE_Foliage" type="CSGBox3D" parent="LevelGeometry/CoverWalls" unique_id=121389662]
+transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70710677, 9.8, 2.75, -9.2)
+size = Vector3(3.6, 0.6, 0.8)
+material = SubResource("StandardMaterial3D_vxlhq")
+
+[node name="CoverWall_SW" type="CSGBox3D" parent="LevelGeometry/CoverWalls" unique_id=1268991656]
+transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70710677, -9.8, 1.25, 9.2)
+use_collision = true
+size = Vector3(4, 2.5, 1)
+material = SubResource("StandardMaterial3D_asy3r")
+
+[node name="CoverWall_SW_Foliage" type="CSGBox3D" parent="LevelGeometry/CoverWalls" unique_id=24840145]
+transform = Transform3D(0.70710677, 0, -0.70710677, 0, 1, 0, 0.70710677, 0, 0.70710677, -9.8, 2.75, 9.2)
+size = Vector3(3.6, 0.6, 0.8)
+material = SubResource("StandardMaterial3D_vxlhq")
+
+[node name="CoverWall_SE" type="CSGBox3D" parent="LevelGeometry/CoverWalls" unique_id=1427323394]
+transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, 9.8, 1.25, 9.2)
+use_collision = true
+size = Vector3(4, 2.5, 1)
+material = SubResource("StandardMaterial3D_asy3r")
+
+[node name="CoverWall_SE_Foliage" type="CSGBox3D" parent="LevelGeometry/CoverWalls" unique_id=861220887]
+transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, 9.8, 2.75, 9.2)
+size = Vector3(3.6, 0.6, 0.8)
+material = SubResource("StandardMaterial3D_vxlhq")
+
+[node name="FlankingProps" type="Node3D" parent="LevelGeometry" unique_id=700737155]
+
+[node name="Fountain_NW_Basin" type="CSGCylinder3D" parent="LevelGeometry/FlankingProps" unique_id=1313870272]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31, 0.39, -13.5)
+use_collision = true
+radius = 2.4
+height = 0.78
+sides = 24
+material = SubResource("StandardMaterial3D_slwio")
+
+[node name="Fountain_NW_Cut" type="CSGCylinder3D" parent="LevelGeometry/FlankingProps" unique_id=1314724673]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31, 0.65, -13.5)
+operation = 2
+radius = 2.05
+height = 0.5
+sides = 24
+material = SubResource("StandardMaterial3D_slwio")
+
+[node name="Fountain_NW_Water" type="CSGCylinder3D" parent="LevelGeometry/FlankingProps" unique_id=60309172]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31, 0.56, -13.5)
+radius = 2.02
+height = 0.25
+sides = 24
+material = SubResource("StandardMaterial3D_n632r")
+
+[node name="Fountain_NW_Pillar" type="CSGCylinder3D" parent="LevelGeometry/FlankingProps" unique_id=950502265]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31, 0.85, -13.5)
+use_collision = true
+height = 1.7
+sides = 16
+material = SubResource("StandardMaterial3D_slwio")
+
+[node name="MarketStall_NW_1_Base" type="CSGBox3D" parent="LevelGeometry/FlankingProps" unique_id=1249908145]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 0.6, -19.8)
+use_collision = true
+size = Vector3(3.2, 1.2, 2)
+material = SubResource("StandardMaterial3D_5a6jl")
+
+[node name="MarketStall_NW_1_Awning" type="CSGBox3D" parent="LevelGeometry/FlankingProps" unique_id=1383864640]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 2.4, -19.8)
+size = Vector3(3.5, 0.35, 2.4)
+material = SubResource("StandardMaterial3D_2n8pv")
+
+[node name="MarketStall_NW_2_Base" type="CSGBox3D" parent="LevelGeometry/FlankingProps" unique_id=918323620]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 0.6, -19.8)
+use_collision = true
+size = Vector3(3.2, 1.2, 2)
+material = SubResource("StandardMaterial3D_5a6jl")
+
+[node name="MarketStall_NW_2_Awning" type="CSGBox3D" parent="LevelGeometry/FlankingProps" unique_id=1332651799]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 2.4, -19.8)
+size = Vector3(3.5, 0.35, 2.4)
+material = SubResource("StandardMaterial3D_08w45")
+
+[node name="HayBale_NW_1" type="CSGBox3D" parent="LevelGeometry/FlankingProps" unique_id=550425022]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36.5, 0.6, -10.5)
+use_collision = true
+size = Vector3(2.2, 1.2, 1.4)
+material = SubResource("StandardMaterial3D_g4y8m")
+
+[node name="HayBale_NW_2" type="CSGBox3D" parent="LevelGeometry/FlankingProps" unique_id=1916094274]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36.5, 0.6, -8.7)
+use_collision = true
+size = Vector3(2, 1.2, 1.4)
+material = SubResource("StandardMaterial3D_g4y8m")
+
+[node name="Fountain_SE_Basin" type="CSGCylinder3D" parent="LevelGeometry/FlankingProps" unique_id=842873386]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 0.39, 13.5)
+use_collision = true
+radius = 2.4
+height = 0.78
+sides = 24
+material = SubResource("StandardMaterial3D_slwio")
+
+[node name="Fountain_SE_Cut" type="CSGCylinder3D" parent="LevelGeometry/FlankingProps" unique_id=1529743492]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 0.65, 13.5)
+operation = 2
+radius = 2.05
+height = 0.5
+sides = 24
+material = SubResource("StandardMaterial3D_slwio")
+
+[node name="Fountain_SE_Water" type="CSGCylinder3D" parent="LevelGeometry/FlankingProps" unique_id=2104956838]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 0.56, 13.5)
+radius = 2.02
+height = 0.25
+sides = 24
+material = SubResource("StandardMaterial3D_n632r")
+
+[node name="Fountain_SE_Pillar" type="CSGCylinder3D" parent="LevelGeometry/FlankingProps" unique_id=1961819579]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 0.85, 13.5)
+use_collision = true
+height = 1.7
+sides = 16
+material = SubResource("StandardMaterial3D_slwio")
+
+[node name="MarketStall_SE_1_Base" type="CSGBox3D" parent="LevelGeometry/FlankingProps" unique_id=1378172188]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 0.6, 19.8)
+use_collision = true
+size = Vector3(3.2, 1.2, 2)
+material = SubResource("StandardMaterial3D_5a6jl")
+
+[node name="MarketStall_SE_1_Awning" type="CSGBox3D" parent="LevelGeometry/FlankingProps" unique_id=649500490]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 2.4, 19.8)
+size = Vector3(3.5, 0.35, 2.4)
+material = SubResource("StandardMaterial3D_2n8pv")
+
+[node name="MarketStall_SE_2_Base" type="CSGBox3D" parent="LevelGeometry/FlankingProps" unique_id=874693044]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0.6, 19.8)
+use_collision = true
+size = Vector3(3.2, 1.2, 2)
+material = SubResource("StandardMaterial3D_5a6jl")
+
+[node name="MarketStall_SE_2_Awning" type="CSGBox3D" parent="LevelGeometry/FlankingProps" unique_id=998434314]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 2.4, 19.8)
+size = Vector3(3.5, 0.35, 2.4)
+material = SubResource("StandardMaterial3D_08w45")
+
+[node name="HayBale_SE_1" type="CSGBox3D" parent="LevelGeometry/FlankingProps" unique_id=993175347]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.5, 0.6, 10.5)
+use_collision = true
+size = Vector3(2.2, 1.2, 1.4)
+material = SubResource("StandardMaterial3D_g4y8m")
+
+[node name="HayBale_SE_2" type="CSGBox3D" parent="LevelGeometry/FlankingProps" unique_id=432679610]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.5, 0.6, 8.7)
+use_collision = true
+size = Vector3(2, 1.2, 1.4)
+material = SubResource("StandardMaterial3D_g4y8m")
+
+[node name="Walls_Outer" type="Node3D" parent="LevelGeometry" unique_id=852065138]
+
+[node name="Wall_North" type="CSGBox3D" parent="LevelGeometry/Walls_Outer" unique_id=1039924121]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -22.5)
+use_collision = true
+size = Vector3(80, 4, 1)
+material = SubResource("StandardMaterial3D_c5bt0")
+
+[node name="Wall_South" type="CSGBox3D" parent="LevelGeometry/Walls_Outer" unique_id=1168628061]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 22.5)
+use_collision = true
+size = Vector3(80, 4, 1)
+material = SubResource("StandardMaterial3D_c5bt0")
+
+[node name="Wall_West" type="CSGBox3D" parent="LevelGeometry/Walls_Outer" unique_id=182485197]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40, 2, 0)
+use_collision = true
+size = Vector3(1, 4, 45)
+material = SubResource("StandardMaterial3D_c5bt0")
+
+[node name="Wall_East" type="CSGBox3D" parent="LevelGeometry/Walls_Outer" unique_id=1505509894]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 2, 0)
+use_collision = true
+size = Vector3(1, 4, 45)
+material = SubResource("StandardMaterial3D_c5bt0")
+
+[node name="Bases" type="Node3D" parent="." unique_id=1213527886]
+
+[node name="Base_Pastorcitos" type="Node3D" parent="Bases" unique_id=2099033838]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.5, 0, 15)
+
+[node name="BaseFloor_Blue" type="CSGBox3D" parent="Bases/Base_Pastorcitos" unique_id=2065029166]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+use_collision = true
+size = Vector3(14, 0.2, 14)
+material = SubResource("StandardMaterial3D_dgksa")
+
+[node name="DefensiveWall_Blue_N" type="CSGBox3D" parent="Bases/Base_Pastorcitos" unique_id=1941875610]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.9, -6.6)
+use_collision = true
+size = Vector3(6, 1.8, 0.8)
+material = SubResource("StandardMaterial3D_ecdvn")
+
+[node name="DefensiveWall_Blue_E" type="CSGBox3D" parent="Bases/Base_Pastorcitos" unique_id=1182953386]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.6, 0.9, 3)
+use_collision = true
+size = Vector3(0.8, 1.8, 6)
+material = SubResource("StandardMaterial3D_ecdvn")
+
+[node name="CandyDepot_Blue" type="CSGCylinder3D" parent="Bases/Base_Pastorcitos" unique_id=1552015879]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0.7, 2.5)
+use_collision = true
+radius = 1.5
+height = 1.2
+sides = 20
+material = SubResource("StandardMaterial3D_ecdvn")
+
+[node name="BaseGoalZone_Blue" type="Area3D" parent="Bases/Base_Pastorcitos" unique_id=1964106737]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Bases/Base_Pastorcitos/BaseGoalZone_Blue" unique_id=2025426480]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+shape = SubResource("BoxShape3D_vjkyp")
+
+[node name="SpawnPoint_Blue" type="Marker3D" parent="Bases/Base_Pastorcitos" unique_id=1659385918]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1, -1)
+
+[node name="Base_Diablitos" type="Node3D" parent="Bases" unique_id=2119374541]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.5, 0, -15)
+
+[node name="BaseFloor_Red" type="CSGBox3D" parent="Bases/Base_Diablitos" unique_id=1965274057]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+use_collision = true
+size = Vector3(14, 0.2, 14)
+material = SubResource("StandardMaterial3D_8aowc")
+
+[node name="DefensiveWall_Red_S" type="CSGBox3D" parent="Bases/Base_Diablitos" unique_id=1099458372]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.9, 6.6)
+use_collision = true
+size = Vector3(6, 1.8, 0.8)
+material = SubResource("StandardMaterial3D_6i2u5")
+
+[node name="DefensiveWall_Red_W" type="CSGBox3D" parent="Bases/Base_Diablitos" unique_id=1765405289]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.6, 0.9, -3)
+use_collision = true
+size = Vector3(0.8, 1.8, 6)
+material = SubResource("StandardMaterial3D_6i2u5")
+
+[node name="CandyDepot_Red" type="CSGCylinder3D" parent="Bases/Base_Diablitos" unique_id=631911833]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0.7, -2.5)
+use_collision = true
+radius = 1.5
+height = 1.2
+sides = 20
+material = SubResource("StandardMaterial3D_6i2u5")
+
+[node name="BaseGoalZone_Red" type="Area3D" parent="Bases/Base_Diablitos" unique_id=656796371]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Bases/Base_Diablitos/BaseGoalZone_Red" unique_id=467923249]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+shape = SubResource("BoxShape3D_mybei")
+
+[node name="SpawnPoint_Red" type="Marker3D" parent="Bases/Base_Diablitos" unique_id=1455451562]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1, 1)
+
+[node name="Spawners" type="Node3D" parent="." unique_id=2017727461]
+
+[node name="CandySpawners" type="Node3D" parent="Spawners" unique_id=1882736775]
+
+[node name="CandySpawn_NW" type="Marker3D" parent="Spawners/CandySpawners" unique_id=976286307]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.5, 0.5, -13.5)
+
+[node name="SpawnPad" type="CSGCylinder3D" parent="Spawners/CandySpawners/CandySpawn_NW" unique_id=173015777]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.44, 0)
+radius = 0.9
+height = 0.08
+sides = 16
+material = SubResource("StandardMaterial3D_ru0l7")
+
+[node name="CandySpawn_SE" type="Marker3D" parent="Spawners/CandySpawners" unique_id=645694616]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.5, 0.5, 13.5)
+
+[node name="SpawnPad" type="CSGCylinder3D" parent="Spawners/CandySpawners/CandySpawn_SE" unique_id=1616018330]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.44, 0)
+radius = 0.9
+height = 0.08
+sides = 16
+material = SubResource("StandardMaterial3D_ru0l7")
+
+[node name="CandySpawn_North" type="Marker3D" parent="Spawners/CandySpawners" unique_id=1227223573]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -18)
+
+[node name="SpawnPad" type="CSGCylinder3D" parent="Spawners/CandySpawners/CandySpawn_North" unique_id=568959733]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.44, 0)
+radius = 0.9
+height = 0.08
+sides = 16
+material = SubResource("StandardMaterial3D_ru0l7")
+
+[node name="CandySpawn_South" type="Marker3D" parent="Spawners/CandySpawners" unique_id=1442631012]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 18)
+
+[node name="SpawnPad" type="CSGCylinder3D" parent="Spawners/CandySpawners/CandySpawn_South" unique_id=1802449197]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.44, 0)
+radius = 0.9
+height = 0.08
+sides = 16
+material = SubResource("StandardMaterial3D_ru0l7")
+
+[node name="CandySpawn_West" type="Marker3D" parent="Spawners/CandySpawners" unique_id=1539581552]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0.5, -3)
+
+[node name="SpawnPad" type="CSGCylinder3D" parent="Spawners/CandySpawners/CandySpawn_West" unique_id=37873982]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.44, 0)
+radius = 0.9
+height = 0.08
+sides = 16
+material = SubResource("StandardMaterial3D_ru0l7")
+
+[node name="CandySpawn_East" type="Marker3D" parent="Spawners/CandySpawners" unique_id=704731389]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0.5, 3)
+
+[node name="SpawnPad" type="CSGCylinder3D" parent="Spawners/CandySpawners/CandySpawn_East" unique_id=1649690651]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.44, 0)
+radius = 0.9
+height = 0.08
+sides = 16
+material = SubResource("StandardMaterial3D_ru0l7")
+
+[node name="ObstacleSpawners" type="Node3D" parent="Spawners" unique_id=91305472]
+
+[node name="ObstacleSpawn_NW" type="Node3D" parent="Spawners/ObstacleSpawners" unique_id=1068776989]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23, 1, -5)
+
+[node name="PatrolHazard" type="AnimatableBody3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NW" unique_id=1178041460]
+script = ExtResource("2_viwng")
+patrol_offset = Vector3(0, 0, 7)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NW/PatrolHazard" unique_id=13495206]
+shape = SubResource("BoxShape3D_oyhjj")
+
+[node name="HazardMesh" type="CSGBox3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NW/PatrolHazard" unique_id=897825554]
+size = Vector3(1.8, 1.8, 1.8)
+material = SubResource("StandardMaterial3D_mimer")
+
+[node name="HazardArea" type="Area3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NW/PatrolHazard" unique_id=1207115231]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NW/PatrolHazard/HazardArea" unique_id=1360182972]
+shape = SubResource("BoxShape3D_k2rvp")
+
+[node name="ObstacleSpawn_NE" type="Node3D" parent="Spawners/ObstacleSpawners" unique_id=1886005931]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 1, -16)
+
+[node name="PatrolHazard" type="AnimatableBody3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NE" unique_id=197387994]
+script = ExtResource("2_viwng")
+patrol_offset = Vector3(6, 0, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NE/PatrolHazard" unique_id=1018099368]
+shape = SubResource("BoxShape3D_6vmws")
+
+[node name="HazardMesh" type="CSGBox3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NE/PatrolHazard" unique_id=532021673]
+size = Vector3(1.8, 1.8, 1.8)
+material = SubResource("StandardMaterial3D_mimer")
+
+[node name="HazardArea" type="Area3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NE/PatrolHazard" unique_id=1934635169]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NE/PatrolHazard/HazardArea" unique_id=258100713]
+shape = SubResource("BoxShape3D_h7oto")
+
+[node name="ObstacleSpawn_SW" type="Node3D" parent="Spawners/ObstacleSpawners" unique_id=2042746145]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 1, 16)
+
+[node name="PatrolHazard" type="AnimatableBody3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SW" unique_id=1647625340]
+script = ExtResource("2_viwng")
+patrol_offset = Vector3(-6, 0, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SW/PatrolHazard" unique_id=953927575]
+shape = SubResource("BoxShape3D_euyuw")
+
+[node name="HazardMesh" type="CSGBox3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SW/PatrolHazard" unique_id=244458840]
+size = Vector3(1.8, 1.8, 1.8)
+material = SubResource("StandardMaterial3D_mimer")
+
+[node name="HazardArea" type="Area3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SW/PatrolHazard" unique_id=1730962140]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SW/PatrolHazard/HazardArea" unique_id=1239938110]
+shape = SubResource("BoxShape3D_x7c3w")
+
+[node name="ObstacleSpawn_SE" type="Node3D" parent="Spawners/ObstacleSpawners" unique_id=350454276]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 1, 5)
+
+[node name="PatrolHazard" type="AnimatableBody3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SE" unique_id=421413309]
+script = ExtResource("2_viwng")
+patrol_offset = Vector3(0, 0, -7)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SE/PatrolHazard" unique_id=1173213756]
+shape = SubResource("BoxShape3D_gpyph")
+
+[node name="HazardMesh" type="CSGBox3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SE/PatrolHazard" unique_id=547907907]
+size = Vector3(1.8, 1.8, 1.8)
+material = SubResource("StandardMaterial3D_mimer")
+
+[node name="HazardArea" type="Area3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SE/PatrolHazard" unique_id=1745898197]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SE/PatrolHazard/HazardArea" unique_id=29156355]
+shape = SubResource("BoxShape3D_2d2kh")
+
+[node name="Pinata_Objective" type="Node3D" parent="." unique_id=1079727952]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
+script = ExtResource("3_vyssv")
+
+[node name="WobblePivot" type="Node3D" parent="Pinata_Objective" unique_id=1192354880]
+
+[node name="PinataBody_Center" type="CSGBox3D" parent="Pinata_Objective/WobblePivot" unique_id=602319243]
+size = Vector3(2.4, 1.4, 1.3)
+material = SubResource("StandardMaterial3D_je0ew")
+
+[node name="PinataBody_Stripe1" type="CSGBox3D" parent="Pinata_Objective/WobblePivot" unique_id=373763675]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0, 0)
+size = Vector3(0.6, 1.45, 1.35)
+material = SubResource("StandardMaterial3D_pwjhi")
+
+[node name="PinataBody_Stripe2" type="CSGBox3D" parent="Pinata_Objective/WobblePivot" unique_id=2060632190]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0, 0)
+size = Vector3(0.6, 1.45, 1.35)
+material = SubResource("StandardMaterial3D_kjxkx")
+
+[node name="PinataNeck" type="CSGBox3D" parent="Pinata_Objective/WobblePivot" unique_id=725030838]
+transform = Transform3D(0.9659258, 0.25881904, 0, -0.25881904, 0.9659258, 0, 0, 0, 1, 1.1, 1, 0)
+size = Vector3(0.8, 1.2, 0.8)
+material = SubResource("StandardMaterial3D_avmjw")
+
+[node name="PinataHead" type="CSGBox3D" parent="Pinata_Objective/WobblePivot" unique_id=1338360273]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 1.6, 0)
+size = Vector3(1.2, 0.8, 0.9)
+material = SubResource("StandardMaterial3D_pwjhi")
+
+[node name="PinataEar_L" type="CSGBox3D" parent="Pinata_Objective/WobblePivot" unique_id=1072618142]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 2.25, 0.28)
+size = Vector3(0.25, 0.8, 0.25)
+material = SubResource("StandardMaterial3D_kjxkx")
+
+[node name="PinataEar_R" type="CSGBox3D" parent="Pinata_Objective/WobblePivot" unique_id=1040276018]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 2.25, -0.28)
+size = Vector3(0.25, 0.8, 0.25)
+material = SubResource("StandardMaterial3D_kjxkx")
+
+[node name="PinataLeg_FL" type="CSGBox3D" parent="Pinata_Objective/WobblePivot" unique_id=1145187118]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, -1.1, 0.35)
+size = Vector3(0.45, 1.1, 0.45)
+material = SubResource("StandardMaterial3D_kjxkx")
+
+[node name="PinataLeg_FR" type="CSGBox3D" parent="Pinata_Objective/WobblePivot" unique_id=533782314]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, -1.1, -0.35)
+size = Vector3(0.45, 1.1, 0.45)
+material = SubResource("StandardMaterial3D_pwjhi")
+
+[node name="PinataLeg_BL" type="CSGBox3D" parent="Pinata_Objective/WobblePivot" unique_id=1384597203]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, -1.1, 0.35)
+size = Vector3(0.45, 1.1, 0.45)
+material = SubResource("StandardMaterial3D_avmjw")
+
+[node name="PinataLeg_BR" type="CSGBox3D" parent="Pinata_Objective/WobblePivot" unique_id=2111999202]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, -1.1, -0.35)
+size = Vector3(0.45, 1.1, 0.45)
+material = SubResource("StandardMaterial3D_je0ew")
+
+[node name="SuspensionRope" type="CSGCylinder3D" parent="Pinata_Objective/WobblePivot" unique_id=805869991]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.7, 0)
+radius = 0.08
+height = 6.0
+sides = 10
+material = SubResource("StandardMaterial3D_oiyv0")
+
+[node name="CandyCatchArea" type="Area3D" parent="Pinata_Objective" unique_id=2094443785]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Pinata_Objective/CandyCatchArea" unique_id=1887502493]
+shape = SubResource("SphereShape3D_4xxcx")
+
+[node name="Players" type="Node3D" parent="." unique_id=1940093597]
+
+[node name="Player_Pastorcito_01" type="CharacterBody3D" parent="Players" unique_id=163997477]
+transform = Transform3D(0.42261824, 0, -0.9063078, 0, 1, 0, 0.9063078, 0, 0.42261824, -30, 0.3, 13)
+floor_constant_speed = true
+floor_max_angle = 0.83775806
+floor_snap_length = 0.28
+script = ExtResource("4_viwng")
+scale_per_candy = 0.14
+melee_cooldown = 0.55
+throw_cooldown = 0.28
+ai_aggro_range = 0.0
+ai_throw_range = 0.0
+
+[node name="Player_Diablito_01" type="CharacterBody3D" parent="Players" unique_id=121459790]
+transform = Transform3D(-0.42261833, 0, 0.90630776, 0, 1, 0, -0.90630776, 0, -0.42261833, 30, 0.3, -13)
+floor_constant_speed = true
+floor_max_angle = 0.83775806
+floor_snap_length = 0.28
+script = ExtResource("4_viwng")
+team = "diablitos"
+player_id = 2
+scale_per_candy = 0.14
+melee_cooldown = 0.55
+throw_cooldown = 0.28
+ai_aggro_range = 0.0
+ai_throw_range = 0.0
+
+[node name="ThirdPersonCamera3D" type="Camera3D" parent="." unique_id=358431289]
+
+[node name="CenitalCamera3D" type="Camera3D" parent="." unique_id=718512875]
