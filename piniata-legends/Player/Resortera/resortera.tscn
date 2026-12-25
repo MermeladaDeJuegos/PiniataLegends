@@ -1,0 +1,37 @@
+[gd_scene format=3 uid="uid://b2qxx0gn02yp1"]
+
+[ext_resource type="Script" uid="uid://3xt3a6ui2k2h" path="res://Player/Resortera/resortera.gd" id="1_hwkkd"]
+[ext_resource type="Texture2D" uid="uid://dbqjurvuy1yfi" path="res://Assets/Placeholders/crosshair.png" id="2_347yd"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_347yd"]
+shading_mode = 0
+albedo_color = Color(0, 1, 0, 1)
+
+[node name="Resortera" type="Node3D" unique_id=1506346664]
+script = ExtResource("1_hwkkd")
+max_force = 10.0
+
+[node name="TrajectoryLine" type="MeshInstance3D" parent="." unique_id=1543349949]
+material_override = SubResource("StandardMaterial3D_347yd")
+
+[node name="Target" type="Node3D" parent="." unique_id=1525363656]
+
+[node name="Sprite3D" type="Sprite3D" parent="Target" unique_id=101431820]
+cast_shadow = 0
+ignore_occlusion_culling = true
+modulate = Color(1, 0, 0, 1)
+axis = 1
+texture = ExtResource("2_347yd")
+
+[node name="Control" type="Control" parent="." unique_id=603436279]
+layout_mode = 3
+anchors_preset = 10
+anchor_right = 1.0
+grow_horizontal = 2
+
+[node name="TestLabel" type="Label" parent="Control" unique_id=1955945305]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 23.0
+grow_horizontal = 2

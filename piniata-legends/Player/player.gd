@@ -19,6 +19,11 @@ class_name Player
 @export var base: Base
 
 ## Lee el stick analógico del gamepad, aplica gravedad/salto y mueve al jugador en el plano horizontal.
+@onready var resortera: Resortera = $Resortera
+
+
+
+
 func _physics_process(delta: float) -> void:
 	
 	# --- Gravedad ---
