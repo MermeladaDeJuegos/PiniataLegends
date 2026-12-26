@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dkc5xypiu1l32"]
+
+[ext_resource type="Script" uid="uid://ckur2tb3ygqn7" path="res://GameSettings/game_input.gd" id="1_0dgv1"]
+
+[node name="GameInput" type="Node" unique_id=1282064446]
+script = ExtResource("1_0dgv1")

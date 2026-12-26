@@ -5,7 +5,9 @@ class_name PinataLegendsMatch
 ## Gestiona el temporizador de 180s, el desplazamiento diagonal de la Piñata Gigante,
 ## el spawn/respawn de dulces, los jugadores (J1 Pastorcito vs J2 Diablito), y el HUD en pantalla.
 
-const CandyPickupScript := preload("res://scripts/candy_pickup.gd")
+#const CandyPickupScript := preload("res://scripts/candy_pickup.gd")
+const DULCE_RECOLECTA = preload("uid://d15t56mgcmryp")
+
 
 signal score_changed(current_score: float, max_score: float)
 signal match_ended(winner_team: String, message: String)
@@ -480,43 +482,47 @@ func _update_tps_camera(delta: float) -> void:
 ## Recopila los Marker3D de CandySpawners para gestionar la aparición de dulces en el mapa.
 func _collect_spawn_markers() -> void:
 	var container := get_node_or_null("Spawners/CandySpawners")
+	
 	if container == null:
 		return
 	for child in container.get_children():
-		if child is Marker3D:
+		#if child is CandySpawn:
+		printt(child.name,child.get_groups())
+		if child.is_in_group("CandySpawn"):
 			_spawn_markers.append(child)
 
 
-## Genera un dulce inicial en cada punto de spawn registrado.
+# Genera un dulce inicial en cada punto de spawn registrado.
 func _spawn_initial_candies() -> void:
-	for i in range(_spawn_markers.size()):
-		_spawn_candy_at_slot(i)
+	for itm in _spawn_markers:
+		if itm is CandySpawn:
+			itm._spawn_candy_at_slot(itm.slot_idx)
 
 
-## Instancia un CandyPickup en el slot indicado si no existe ya uno activo en ese punto.
-func _spawn_candy_at_slot(slot_idx: int) -> void:
-	if slot_idx < 0 or slot_idx >= _spawn_markers.size():
-		return
-	if _active_slot_candies.has(slot_idx) and is_instance_valid(_active_slot_candies[slot_idx]):
-		return
-	var candy := CandyPickupScript.new()
-	candy.name = "CandyPickup_%02d" % (slot_idx + 1)
-	candy.position = _spawn_markers[slot_idx].global_position
-	candy.configure_spawn(slot_idx, 0.0)
-	candy.collected.connect(_on_candy_collected)
-	_candies_container.add_child(candy)
-	_active_slot_candies[slot_idx] = candy
+### Instancia un CandyPickup en el slot indicado si no existe ya uno activo en ese punto.
+#func _spawn_candy_at_slot(slot_idx: int) -> void:
+#	if slot_idx < 0 or slot_idx >= _spawn_markers.size():
+#		return
+#	if _active_slot_candies.has(slot_idx) and is_instance_valid(_active_slot_candies[slot_idx]):
+#		return
+#	var candy := CandyPickupScript.new()
+#	candy.name = "CandyPickup_%02d" % (slot_idx + 1)
+#	candy.position = _spawn_markers[slot_idx].global_position
+#	candy.configure_spawn(slot_idx, 0.0)
+#	candy.collected.connect(_on_candy_collected)
+#	_candies_container.add_child(candy)
+#	_active_slot_candies[slot_idx] = candy
 
 
-## Programa el respawn de un dulce tras candy_respawn_time segundos cuando un slot es recolectado.
-func _on_candy_collected(slot_idx: int) -> void:
-	if slot_idx < 0:
-		return
-	_active_slot_candies.erase(slot_idx)
-	get_tree().create_timer(candy_respawn_time).timeout.connect(func():
-		if match_active and is_inside_tree():
-			_spawn_candy_at_slot(slot_idx)
-	)
+### Programa el respawn de un dulce tras candy_respawn_time segundos cuando un slot es recolectado.
+#func _on_candy_collected(slot_idx: int) -> void:
+#	if slot_idx < 0:
+#		return
+#	_active_slot_candies.erase(slot_idx)
+#	get_tree().create_timer(candy_respawn_time).timeout.connect(func():
+#		if match_active and is_inside_tree():
+#			_spawn_candy_at_slot(slot_idx)
+#	)
 
 
 ## Esparce en el suelo los dulces soltados por un jugador al recibir un golpe.
@@ -524,7 +530,7 @@ func _on_player_candies_dropped(world_pos: Vector3, amount: int) -> void:
 	for i in range(amount):
 		var angle := (TAU / maxf(1.0, float(amount))) * float(i) + randf() * 0.5
 		var offset := Vector3(cos(angle) * 1.8, 0.0, sin(angle) * 1.8)
-		var candy := CandyPickupScript.new()
+		var candy := DULCE_RECOLECTA.instantiate()
 		candy.name = "DroppedCandy"
 		candy.position = Vector3(
 			clampf(world_pos.x + offset.x, -38.0, 38.0),

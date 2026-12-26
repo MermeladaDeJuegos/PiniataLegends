@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://c06olm4minpxh"]
 
 [ext_resource type="Script" uid="uid://c0xrubxeoasu6" path="res://scripts/pinata_legends_match.gd" id="1_8snxh"]
-[ext_resource type="Script" uid="uid://crajhe3sr37ho" path="res://scripts/patrol_obstacle.gd" id="2_viwng"]
-[ext_resource type="Script" uid="uid://oqlre0v67j18" path="res://scripts/pinata_objective.gd" id="3_vyssv"]
-[ext_resource type="Script" uid="uid://b0dktrmw5yvq1" path="res://scripts/pinata_player.gd" id="4_viwng"]
+[ext_resource type="PackedScene" uid="uid://cyvxtjv5eoa62" path="res://PatrolHazard/patrol_hazard.tscn" id="2_viwng"]
+[ext_resource type="PackedScene" uid="uid://bcr4wh5rx3fn8" path="res://Piniata/pinata_objective.tscn" id="3_vyssv"]
+[ext_resource type="PackedScene" uid="uid://d3bvfnnogvd78" path="res://Player/player_pastorcito_01.tscn" id="4_viwng"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_c6xo8"]
 sky_top_color = Color(0.3019608, 0.6156863, 0.8784314, 1)
@@ -107,60 +107,6 @@ roughness = 0.4
 emission_enabled = true
 emission = Color(1, 0.7490196, 0, 1)
 emission_energy_multiplier = 0.8
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_oyhjj"]
-size = Vector3(1.8, 1.8, 1.8)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mimer"]
-albedo_color = Color(1, 0.41960785, 0.16862746, 1)
-roughness = 0.45
-emission_enabled = true
-emission = Color(1, 0.27058825, 0, 1)
-emission_energy_multiplier = 0.4
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_k2rvp"]
-size = Vector3(2.2, 2.2, 2.2)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_6vmws"]
-size = Vector3(1.8, 1.8, 1.8)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_h7oto"]
-size = Vector3(2.2, 2.2, 2.2)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_euyuw"]
-size = Vector3(1.8, 1.8, 1.8)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_x7c3w"]
-size = Vector3(2.2, 2.2, 2.2)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_gpyph"]
-size = Vector3(1.8, 1.8, 1.8)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_2d2kh"]
-size = Vector3(2.2, 2.2, 2.2)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_je0ew"]
-albedo_color = Color(0.9019608, 0.18039216, 0.5411765, 1)
-roughness = 0.5
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pwjhi"]
-albedo_color = Color(0.14117648, 0.7764706, 0.8627451, 1)
-roughness = 0.5
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kjxkx"]
-albedo_color = Color(1, 0.83137256, 0.23137255, 1)
-roughness = 0.5
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_avmjw"]
-albedo_color = Color(0.5568628, 0.26666668, 0.6784314, 1)
-roughness = 0.5
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_oiyv0"]
-albedo_color = Color(0.7607843, 0.63529414, 0.4392157, 1)
-roughness = 0.9
-
-[sub_resource type="SphereShape3D" id="SphereShape3D_4xxcx"]
-radius = 2.4
 
 [node name="Map_PinataLegends" type="Node3D" unique_id=1088492053]
 script = ExtResource("1_8snxh")
@@ -612,178 +558,38 @@ material = SubResource("StandardMaterial3D_ru0l7")
 [node name="ObstacleSpawn_NW" type="Node3D" parent="Spawners/ObstacleSpawners" unique_id=1068776989]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23, 1, -5)
 
-[node name="PatrolHazard" type="AnimatableBody3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NW" unique_id=1178041460]
-script = ExtResource("2_viwng")
-patrol_offset = Vector3(0, 0, 7)
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NW/PatrolHazard" unique_id=13495206]
-shape = SubResource("BoxShape3D_oyhjj")
-
-[node name="HazardMesh" type="CSGBox3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NW/PatrolHazard" unique_id=897825554]
-size = Vector3(1.8, 1.8, 1.8)
-material = SubResource("StandardMaterial3D_mimer")
-
-[node name="HazardArea" type="Area3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NW/PatrolHazard" unique_id=1207115231]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NW/PatrolHazard/HazardArea" unique_id=1360182972]
-shape = SubResource("BoxShape3D_k2rvp")
+[node name="PatrolHazard" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NW" unique_id=1599655238 instance=ExtResource("2_viwng")]
 
 [node name="ObstacleSpawn_NE" type="Node3D" parent="Spawners/ObstacleSpawners" unique_id=1886005931]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 1, -16)
 
-[node name="PatrolHazard" type="AnimatableBody3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NE" unique_id=197387994]
-script = ExtResource("2_viwng")
+[node name="PatrolHazard2" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NE" unique_id=517196925 instance=ExtResource("2_viwng")]
 patrol_offset = Vector3(6, 0, 0)
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NE/PatrolHazard" unique_id=1018099368]
-shape = SubResource("BoxShape3D_6vmws")
-
-[node name="HazardMesh" type="CSGBox3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NE/PatrolHazard" unique_id=532021673]
-size = Vector3(1.8, 1.8, 1.8)
-material = SubResource("StandardMaterial3D_mimer")
-
-[node name="HazardArea" type="Area3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NE/PatrolHazard" unique_id=1934635169]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NE/PatrolHazard/HazardArea" unique_id=258100713]
-shape = SubResource("BoxShape3D_h7oto")
 
 [node name="ObstacleSpawn_SW" type="Node3D" parent="Spawners/ObstacleSpawners" unique_id=2042746145]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 1, 16)
 
-[node name="PatrolHazard" type="AnimatableBody3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SW" unique_id=1647625340]
-script = ExtResource("2_viwng")
+[node name="PatrolHazard2" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SW" unique_id=1323192635 instance=ExtResource("2_viwng")]
 patrol_offset = Vector3(-6, 0, 0)
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SW/PatrolHazard" unique_id=953927575]
-shape = SubResource("BoxShape3D_euyuw")
-
-[node name="HazardMesh" type="CSGBox3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SW/PatrolHazard" unique_id=244458840]
-size = Vector3(1.8, 1.8, 1.8)
-material = SubResource("StandardMaterial3D_mimer")
-
-[node name="HazardArea" type="Area3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SW/PatrolHazard" unique_id=1730962140]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SW/PatrolHazard/HazardArea" unique_id=1239938110]
-shape = SubResource("BoxShape3D_x7c3w")
 
 [node name="ObstacleSpawn_SE" type="Node3D" parent="Spawners/ObstacleSpawners" unique_id=350454276]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 1, 5)
 
-[node name="PatrolHazard" type="AnimatableBody3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SE" unique_id=421413309]
-script = ExtResource("2_viwng")
+[node name="PatrolHazard2" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SE" unique_id=1554218350 instance=ExtResource("2_viwng")]
 patrol_offset = Vector3(0, 0, -7)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SE/PatrolHazard" unique_id=1173213756]
-shape = SubResource("BoxShape3D_gpyph")
-
-[node name="HazardMesh" type="CSGBox3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SE/PatrolHazard" unique_id=547907907]
-size = Vector3(1.8, 1.8, 1.8)
-material = SubResource("StandardMaterial3D_mimer")
-
-[node name="HazardArea" type="Area3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SE/PatrolHazard" unique_id=1745898197]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SE/PatrolHazard/HazardArea" unique_id=29156355]
-shape = SubResource("BoxShape3D_2d2kh")
-
-[node name="Pinata_Objective" type="Node3D" parent="." unique_id=1079727952]
+[node name="Pinata_Objective" parent="." unique_id=2118263853 instance=ExtResource("3_vyssv")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
-script = ExtResource("3_vyssv")
-
-[node name="WobblePivot" type="Node3D" parent="Pinata_Objective" unique_id=1192354880]
-
-[node name="PinataBody_Center" type="CSGBox3D" parent="Pinata_Objective/WobblePivot" unique_id=602319243]
-size = Vector3(2.4, 1.4, 1.3)
-material = SubResource("StandardMaterial3D_je0ew")
-
-[node name="PinataBody_Stripe1" type="CSGBox3D" parent="Pinata_Objective/WobblePivot" unique_id=373763675]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0, 0)
-size = Vector3(0.6, 1.45, 1.35)
-material = SubResource("StandardMaterial3D_pwjhi")
-
-[node name="PinataBody_Stripe2" type="CSGBox3D" parent="Pinata_Objective/WobblePivot" unique_id=2060632190]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0, 0)
-size = Vector3(0.6, 1.45, 1.35)
-material = SubResource("StandardMaterial3D_kjxkx")
-
-[node name="PinataNeck" type="CSGBox3D" parent="Pinata_Objective/WobblePivot" unique_id=725030838]
-transform = Transform3D(0.9659258, 0.25881904, 0, -0.25881904, 0.9659258, 0, 0, 0, 1, 1.1, 1, 0)
-size = Vector3(0.8, 1.2, 0.8)
-material = SubResource("StandardMaterial3D_avmjw")
-
-[node name="PinataHead" type="CSGBox3D" parent="Pinata_Objective/WobblePivot" unique_id=1338360273]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 1.6, 0)
-size = Vector3(1.2, 0.8, 0.9)
-material = SubResource("StandardMaterial3D_pwjhi")
-
-[node name="PinataEar_L" type="CSGBox3D" parent="Pinata_Objective/WobblePivot" unique_id=1072618142]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 2.25, 0.28)
-size = Vector3(0.25, 0.8, 0.25)
-material = SubResource("StandardMaterial3D_kjxkx")
-
-[node name="PinataEar_R" type="CSGBox3D" parent="Pinata_Objective/WobblePivot" unique_id=1040276018]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 2.25, -0.28)
-size = Vector3(0.25, 0.8, 0.25)
-material = SubResource("StandardMaterial3D_kjxkx")
-
-[node name="PinataLeg_FL" type="CSGBox3D" parent="Pinata_Objective/WobblePivot" unique_id=1145187118]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, -1.1, 0.35)
-size = Vector3(0.45, 1.1, 0.45)
-material = SubResource("StandardMaterial3D_kjxkx")
-
-[node name="PinataLeg_FR" type="CSGBox3D" parent="Pinata_Objective/WobblePivot" unique_id=533782314]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, -1.1, -0.35)
-size = Vector3(0.45, 1.1, 0.45)
-material = SubResource("StandardMaterial3D_pwjhi")
-
-[node name="PinataLeg_BL" type="CSGBox3D" parent="Pinata_Objective/WobblePivot" unique_id=1384597203]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, -1.1, 0.35)
-size = Vector3(0.45, 1.1, 0.45)
-material = SubResource("StandardMaterial3D_avmjw")
-
-[node name="PinataLeg_BR" type="CSGBox3D" parent="Pinata_Objective/WobblePivot" unique_id=2111999202]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, -1.1, -0.35)
-size = Vector3(0.45, 1.1, 0.45)
-material = SubResource("StandardMaterial3D_je0ew")
-
-[node name="SuspensionRope" type="CSGCylinder3D" parent="Pinata_Objective/WobblePivot" unique_id=805869991]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.7, 0)
-radius = 0.08
-height = 6.0
-sides = 10
-material = SubResource("StandardMaterial3D_oiyv0")
-
-[node name="CandyCatchArea" type="Area3D" parent="Pinata_Objective" unique_id=2094443785]
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Pinata_Objective/CandyCatchArea" unique_id=1887502493]
-shape = SubResource("SphereShape3D_4xxcx")
 
 [node name="Players" type="Node3D" parent="." unique_id=1940093597]
 
-[node name="Player_Pastorcito_01" type="CharacterBody3D" parent="Players" unique_id=163997477]
+[node name="Player_Pastorcito_01" parent="Players" unique_id=853481168 instance=ExtResource("4_viwng")]
 transform = Transform3D(0.42261824, 0, -0.9063078, 0, 1, 0, 0.9063078, 0, 0.42261824, -30, 0.3, 13)
-floor_constant_speed = true
-floor_max_angle = 0.83775806
-floor_snap_length = 0.28
-script = ExtResource("4_viwng")
-scale_per_candy = 0.14
-melee_cooldown = 0.55
-throw_cooldown = 0.28
-ai_aggro_range = 0.0
-ai_throw_range = 0.0
 
-[node name="Player_Diablito_01" type="CharacterBody3D" parent="Players" unique_id=121459790]
+[node name="Player_Diablito_01" parent="Players" unique_id=761926154 instance=ExtResource("4_viwng")]
 transform = Transform3D(-0.42261833, 0, 0.90630776, 0, 1, 0, -0.90630776, 0, -0.42261833, 30, 0.3, -13)
-floor_constant_speed = true
-floor_max_angle = 0.83775806
-floor_snap_length = 0.28
-script = ExtResource("4_viwng")
 team = "diablitos"
 player_id = 2
-scale_per_candy = 0.14
-melee_cooldown = 0.55
-throw_cooldown = 0.28
-ai_aggro_range = 0.0
-ai_throw_range = 0.0
 
 [node name="ThirdPersonCamera3D" type="Camera3D" parent="." unique_id=358431289]
 

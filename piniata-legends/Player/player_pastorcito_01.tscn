@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://d3bvfnnogvd78"]
+
+[ext_resource type="Script" uid="uid://b0dktrmw5yvq1" path="res://scripts/pinata_player.gd" id="1_almni"]
+
+[node name="Player_Pastorcito_01" type="CharacterBody3D" unique_id=853481168]
+transform = Transform3D(0.42261824, 0, -0.9063078, 0, 1, 0, 0.9063078, 0, 0.42261824, 0, 0, 0)
+floor_constant_speed = true
+floor_max_angle = 0.83775806
+floor_snap_length = 0.28
+script = ExtResource("1_almni")
+scale_per_candy = 0.14
+melee_cooldown = 0.55
+throw_cooldown = 0.28

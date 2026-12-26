@@ -6,26 +6,22 @@
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_5vrrr"]
 
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_mmdl8"]
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5vrrr"]
-albedo_color = Color(1, 1, 0, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_l8h54"]
-material = SubResource("StandardMaterial3D_5vrrr")
-size = Vector3(0.5, 0.2, 0.5)
+radius = 0.45
+height = 1.6
 
 [node name="Player" type="CharacterBody3D" unique_id=946195945]
+floor_constant_speed = true
+floor_max_angle = 0.83775806
+floor_snap_length = 0.28
 script = ExtResource("1_l8h54")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=103118904]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
 shape = SubResource("CapsuleShape3D_5vrrr")
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="CollisionShape3D" unique_id=833267825]
+visible = false
 mesh = SubResource("CapsuleMesh_mmdl8")
 
-[node name="Visor" type="MeshInstance3D" parent="." unique_id=1462081873]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0.5)
-mesh = SubResource("BoxMesh_l8h54")
-
 [node name="Resortera" parent="." unique_id=1506346664 groups=["Player"] instance=ExtResource("2_4ntmi")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)

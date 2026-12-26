@@ -1,0 +1,97 @@
+[gd_scene format=3 uid="uid://bcr4wh5rx3fn8"]
+
+[ext_resource type="Script" uid="uid://oqlre0v67j18" path="res://scripts/pinata_objective.gd" id="1_1nosw"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_je0ew"]
+albedo_color = Color(0.9019608, 0.18039216, 0.5411765, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pwjhi"]
+albedo_color = Color(0.14117648, 0.7764706, 0.8627451, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kjxkx"]
+albedo_color = Color(1, 0.83137256, 0.23137255, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_avmjw"]
+albedo_color = Color(0.5568628, 0.26666668, 0.6784314, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_oiyv0"]
+albedo_color = Color(0.7607843, 0.63529414, 0.4392157, 1)
+roughness = 0.9
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_4xxcx"]
+radius = 2.4
+
+[node name="Pinata_Objective" type="Node3D" unique_id=2118263853]
+script = ExtResource("1_1nosw")
+
+[node name="WobblePivot" type="Node3D" parent="." unique_id=1371030148]
+
+[node name="PinataBody_Center" type="CSGBox3D" parent="WobblePivot" unique_id=1638062022]
+size = Vector3(2.4, 1.4, 1.3)
+material = SubResource("StandardMaterial3D_je0ew")
+
+[node name="PinataBody_Stripe1" type="CSGBox3D" parent="WobblePivot" unique_id=1859687626]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0, 0)
+size = Vector3(0.6, 1.45, 1.35)
+material = SubResource("StandardMaterial3D_pwjhi")
+
+[node name="PinataBody_Stripe2" type="CSGBox3D" parent="WobblePivot" unique_id=439117310]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0, 0)
+size = Vector3(0.6, 1.45, 1.35)
+material = SubResource("StandardMaterial3D_kjxkx")
+
+[node name="PinataNeck" type="CSGBox3D" parent="WobblePivot" unique_id=1782102879]
+transform = Transform3D(0.9659258, 0.25881904, 0, -0.25881904, 0.9659258, 0, 0, 0, 1, 1.1, 1, 0)
+size = Vector3(0.8, 1.2, 0.8)
+material = SubResource("StandardMaterial3D_avmjw")
+
+[node name="PinataHead" type="CSGBox3D" parent="WobblePivot" unique_id=308048287]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 1.6, 0)
+size = Vector3(1.2, 0.8, 0.9)
+material = SubResource("StandardMaterial3D_pwjhi")
+
+[node name="PinataEar_L" type="CSGBox3D" parent="WobblePivot" unique_id=200127720]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 2.25, 0.28)
+size = Vector3(0.25, 0.8, 0.25)
+material = SubResource("StandardMaterial3D_kjxkx")
+
+[node name="PinataEar_R" type="CSGBox3D" parent="WobblePivot" unique_id=1913558468]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 2.25, -0.28)
+size = Vector3(0.25, 0.8, 0.25)
+material = SubResource("StandardMaterial3D_kjxkx")
+
+[node name="PinataLeg_FL" type="CSGBox3D" parent="WobblePivot" unique_id=1831335960]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, -1.1, 0.35)
+size = Vector3(0.45, 1.1, 0.45)
+material = SubResource("StandardMaterial3D_kjxkx")
+
+[node name="PinataLeg_FR" type="CSGBox3D" parent="WobblePivot" unique_id=1854967334]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, -1.1, -0.35)
+size = Vector3(0.45, 1.1, 0.45)
+material = SubResource("StandardMaterial3D_pwjhi")
+
+[node name="PinataLeg_BL" type="CSGBox3D" parent="WobblePivot" unique_id=20165385]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, -1.1, 0.35)
+size = Vector3(0.45, 1.1, 0.45)
+material = SubResource("StandardMaterial3D_avmjw")
+
+[node name="PinataLeg_BR" type="CSGBox3D" parent="WobblePivot" unique_id=334705379]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, -1.1, -0.35)
+size = Vector3(0.45, 1.1, 0.45)
+material = SubResource("StandardMaterial3D_je0ew")
+
+[node name="SuspensionRope" type="CSGCylinder3D" parent="WobblePivot" unique_id=625127192]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.7, 0)
+radius = 0.08
+height = 6.0
+sides = 10
+material = SubResource("StandardMaterial3D_oiyv0")
+
+[node name="CandyCatchArea" type="Area3D" parent="." unique_id=1873758710]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CandyCatchArea" unique_id=960015313]
+shape = SubResource("SphereShape3D_4xxcx")

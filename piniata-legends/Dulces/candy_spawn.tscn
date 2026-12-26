@@ -1,0 +1,25 @@
+[gd_scene format=3 uid="uid://dpmstbcfndqeq"]
+
+[ext_resource type="Script" uid="uid://vidymkjedvqa" path="res://Dulces/candy_spawn.gd" id="1_f2wdm"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ru0l7"]
+albedo_color = Color(1, 0.84705883, 0.3019608, 1)
+roughness = 0.4
+emission_enabled = true
+emission = Color(1, 0.7490196, 0, 1)
+emission_energy_multiplier = 0.8
+
+[node name="CandySpawn" type="Marker3D" unique_id=933655131 groups=["CandySpawn"]]
+script = ExtResource("1_f2wdm")
+
+[node name="SpawnPad" type="CSGCylinder3D" parent="." unique_id=42284388]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.44, 0)
+radius = 0.9
+height = 0.08
+sides = 16
+material = SubResource("StandardMaterial3D_ru0l7")
+
+[node name="Timer" type="Timer" parent="." unique_id=1566353555]
+one_shot = true
+
+[connection signal="timeout" from="Timer" to="." method="_on_timer_timeout"]

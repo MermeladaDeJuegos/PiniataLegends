@@ -6,6 +6,7 @@ class_name Resortera
 @export var max_charge_time: float = 2.0
 @export var launch_angle: float = 45.0  # grados
 @export var ball_scene: PackedScene    # opcional, si instancias la pelota
+@export var max_dulces : int = 3
 
 const ball_instance = preload("res://Dulces/dulce.tscn")
 @onready var target: Node3D = $Target
@@ -14,12 +15,17 @@ const ball_instance = preload("res://Dulces/dulce.tscn")
 @onready var test_label: Label = $Control/TestLabel
 
 var got_dulce : bool = false
+
+var dulces : Array[DulceRecolecta]
+
 var dulce_recolecta : DulceRecolecta :
 	set(_dulce_recolecta):
-		dulce_recolecta = _dulce_recolecta
-		got_dulce = true
-		dulce_recolecta.global_position = global_position
-		dulce_recolecta.call_deferred("reparent",self)
+		if dulces.size() < max_dulces:
+			dulce_recolecta = _dulce_recolecta
+			got_dulce = true
+			dulce_recolecta.global_position = global_position
+			dulce_recolecta.call_deferred("reparent",self)
+			dulces.append(dulce_recolecta)
 
 #@onready var target: MeshInstance3D = $Target
 #@onready var launch_button: Button = $UI/LaunchButton
@@ -56,7 +62,7 @@ func _carga_ball():
 
 func _unhandled_input(event: InputEvent) -> void:
 	
-	if !got_dulce:
+	if dulces.size() == 0 or !got_dulce:
 		return
 		
 	if event.is_action_pressed("charge"):
@@ -108,8 +114,12 @@ func _launch_ball() -> void:
 
 	ball.linear_velocity = _get_launch_velocity()
 	ball.angular_velocity = Vector3.ZERO
-	if dulce_recolecta:
-		dulce_recolecta.call_deferred("queue_free")
+	var dulce = dulces.pop_back()
+	dulce.call_deferred("queue_free")
+	
+	#if dulce_recolecta:
+	#	dulce_recolecta.call_deferred("queue_free")
+		
 
 func _update_trajectory() -> void:
 	trajectory_line.visible = true

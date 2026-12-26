@@ -1,0 +1,32 @@
+[gd_scene format=3 uid="uid://cyvxtjv5eoa62"]
+
+[ext_resource type="Script" uid="uid://crajhe3sr37ho" path="res://scripts/patrol_obstacle.gd" id="1_3v713"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_oyhjj"]
+size = Vector3(1.8, 1.8, 1.8)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mimer"]
+albedo_color = Color(1, 0.41960785, 0.16862746, 1)
+roughness = 0.45
+emission_enabled = true
+emission = Color(1, 0.27058825, 0, 1)
+emission_energy_multiplier = 0.4
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_k2rvp"]
+size = Vector3(2.2, 2.2, 2.2)
+
+[node name="PatrolHazard" type="AnimatableBody3D" unique_id=1599655238]
+script = ExtResource("1_3v713")
+patrol_offset = Vector3(0, 0, 7)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=114865224]
+shape = SubResource("BoxShape3D_oyhjj")
+
+[node name="HazardMesh" type="CSGBox3D" parent="." unique_id=465646821]
+size = Vector3(1.8, 1.8, 1.8)
+material = SubResource("StandardMaterial3D_mimer")
+
+[node name="HazardArea" type="Area3D" parent="." unique_id=593120065]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="HazardArea" unique_id=1149557485]
+shape = SubResource("BoxShape3D_k2rvp")
