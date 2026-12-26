@@ -62,6 +62,10 @@ func _on_candy_catch_body_entered(body: Node3D) -> void:
 	elif body.has_meta("candy_weight"):
 		weight = float(body.get_meta("candy_weight"))
 
+	var am := get_node_or_null("/root/AudioManager")
+	if am != null and am.has_method("play_sfx"):
+		am.play_sfx("pinata_hit")
+
 	candy_hit.emit(team, weight)
 	if not body.has_method("consume_on_pinata"):
 		body.queue_free()

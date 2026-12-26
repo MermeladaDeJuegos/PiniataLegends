@@ -1,0 +1,534 @@
+[gd_scene load_steps=36 format=3]
+
+[ext_resource type="Script" path="res://scripts/pinata_legends_match.gd" id="1_match"]
+[ext_resource type="Script" path="res://scripts/plaza_decor_builder.gd" id="2_decor"]
+[ext_resource type="Script" path="res://scripts/pinata_objective.gd" id="3_pinata"]
+[ext_resource type="Script" path="res://scripts/pinata_player.gd" id="4_player"]
+[ext_resource type="Script" path="res://scripts/patrol_obstacle.gd" id="5_patrol"]
+[ext_resource type="Shader" path="res://assets/plaza/night_sky.gdshader" id="6_nightsky"]
+[ext_resource type="Texture2D" path="res://assets/plaza/textures/tex_floor_cobble.png" id="7_cobble"]
+[ext_resource type="Texture2D" path="res://assets/plaza/textures/tex_rosette_plaza.png" id="8_rosette"]
+[ext_resource type="Texture2D" path="res://assets/plaza/textures/tex_platform_stone.png" id="9_stone"]
+[ext_resource type="Texture2D" path="res://assets/plaza/textures/tex_path_cobble.png" id="10_path"]
+[ext_resource type="Texture2D" path="res://assets/plaza/textures/tex_floor_cobble_nrm.png" id="11_cobble_nrm"]
+[ext_resource type="Texture2D" path="res://assets/plaza/textures/tex_rosette_plaza_nrm.png" id="12_rosette_nrm"]
+[ext_resource type="Texture2D" path="res://assets/plaza/textures/tex_platform_stone_nrm.png" id="13_stone_nrm"]
+[ext_resource type="Texture2D" path="res://assets/plaza/textures/tex_path_cobble_nrm.png" id="14_path_nrm"]
+
+[sub_resource type="ShaderMaterial" id="SkyMat_Plaza"]
+shader = ExtResource("6_nightsky")
+
+[sub_resource type="Sky" id="Sky_Plaza"]
+sky_material = SubResource("SkyMat_Plaza")
+
+[sub_resource type="Environment" id="Env_Plaza"]
+background_mode = 2
+sky = SubResource("Sky_Plaza")
+ambient_light_source = 2
+ambient_light_color = Color(0.28, 0.30, 0.44, 1)
+ambient_light_energy = 0.36
+tonemap_mode = 2
+tonemap_exposure = 0.90
+
+[sub_resource type="StandardMaterial3D" id="Mat_Cobble"]
+albedo_color = Color(0.86, 0.80, 0.72, 1)
+albedo_texture = ExtResource("7_cobble")
+roughness = 0.92
+normal_enabled = true
+normal_scale = 1.15
+normal_texture = ExtResource("11_cobble_nrm")
+uv1_scale = Vector3(0.26, 0.26, 0.26)
+uv1_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="Mat_PlazaCenter"]
+albedo_color = Color(0.90, 0.82, 0.74, 1)
+albedo_texture = ExtResource("8_rosette")
+roughness = 0.86
+normal_enabled = true
+normal_scale = 1.1
+normal_texture = ExtResource("12_rosette_nrm")
+
+[sub_resource type="StandardMaterial3D" id="Mat_StonePlatform"]
+albedo_color = Color(0.95, 0.89, 0.77, 1)
+albedo_texture = ExtResource("9_stone")
+roughness = 0.86
+normal_enabled = true
+normal_scale = 1.2
+normal_texture = ExtResource("13_stone_nrm")
+uv1_scale = Vector3(0.32, 0.32, 0.32)
+uv1_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="Mat_StoneRamp"]
+albedo_color = Color(1.0, 0.82, 0.42, 1)
+albedo_texture = ExtResource("9_stone")
+roughness = 0.80
+emission_enabled = true
+emission = Color(0.95, 0.68, 0.25, 1)
+emission_energy_multiplier = 0.08
+normal_enabled = true
+normal_scale = 1.25
+normal_texture = ExtResource("13_stone_nrm")
+uv1_scale = Vector3(0.38, 0.38, 0.38)
+uv1_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="Mat_Track"]
+albedo_color = Color(0.92, 0.86, 0.78, 1)
+albedo_texture = ExtResource("10_path")
+roughness = 0.88
+normal_enabled = true
+normal_scale = 1.15
+normal_texture = ExtResource("14_path_nrm")
+uv1_scale = Vector3(0.45, 0.45, 0.45)
+uv1_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="Mat_BaseBlue"]
+albedo_color = Color(0.20, 0.50, 0.84, 1)
+albedo_texture = ExtResource("7_cobble")
+roughness = 0.82
+normal_enabled = true
+normal_scale = 1.1
+normal_texture = ExtResource("11_cobble_nrm")
+uv1_scale = Vector3(0.30, 0.30, 0.30)
+uv1_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="Mat_BaseRed"]
+albedo_color = Color(0.80, 0.24, 0.22, 1)
+albedo_texture = ExtResource("7_cobble")
+roughness = 0.82
+normal_enabled = true
+normal_scale = 1.1
+normal_texture = ExtResource("11_cobble_nrm")
+uv1_scale = Vector3(0.30, 0.30, 0.30)
+uv1_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="Mat_SpawnPad"]
+albedo_color = Color(0.98, 0.84, 0.26, 1)
+emission_enabled = true
+emission = Color(0.95, 0.72, 0.14, 1)
+emission_energy_multiplier = 0.35
+
+[sub_resource type="StandardMaterial3D" id="Mat_HazardFallback"]
+albedo_color = Color(0.96, 0.42, 0.12, 1)
+
+[sub_resource type="BoxShape3D" id="GoalZoneShape"]
+size = Vector3(14, 6, 14)
+
+[sub_resource type="BoxShape3D" id="HazardBodyShape"]
+size = Vector3(1.8, 1.7, 1.8)
+
+[sub_resource type="BoxShape3D" id="HazardAreaShape"]
+size = Vector3(2.3, 2.0, 2.3)
+
+[sub_resource type="SphereShape3D" id="PinataCatchShape"]
+radius = 2.6
+
+[sub_resource type="CapsuleShape3D" id="PlayerColShape"]
+radius = 0.45
+height = 1.6
+
+[sub_resource type="BoxShape3D" id="WallNS_Shape"]
+size = Vector3(106, 8, 2)
+
+[sub_resource type="BoxShape3D" id="WallEW_Shape"]
+size = Vector3(2, 8, 68)
+
+[node name="PlazaPuebloMexicano" type="Node3D"]
+script = ExtResource("1_match")
+base_pastorcitos_pos = Vector3(-40.0, 2.8, 22.0)
+base_diablitos_pos = Vector3(40.0, 2.8, -22.0)
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_Plaza")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.84, -0.34, 0.42, 0.0, 0.78, 0.63, -0.54, -0.53, 0.65, 18, 34, 18)
+light_color = Color(0.58, 0.70, 0.96, 1)
+light_energy = 0.34
+shadow_enabled = true
+
+[node name="OverviewCamera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.56, 0.83, 0, -0.83, 0.56, 0, 44, 34)
+current = true
+fov = 52.0
+far = 260.0
+
+[node name="ThirdPersonCamera3D" type="Camera3D" parent="."]
+fov = 60.0
+far = 220.0
+
+[node name="CenitalCamera3D" type="Camera3D" parent="."]
+fov = 52.0
+far = 220.0
+
+[node name="MatchTimer" type="Timer" parent="."]
+wait_time = 180.0
+one_shot = true
+
+[node name="PlazaDecor" type="Node3D" parent="."]
+script = ExtResource("2_decor")
+
+[node name="LevelGeometry" type="Node3D" parent="."]
+
+[node name="Floor_Plaza" type="CSGBox3D" parent="LevelGeometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+use_collision = true
+size = Vector3(104, 1, 66)
+material = SubResource("Mat_Cobble")
+
+[node name="CentralRosette" type="CSGCylinder3D" parent="LevelGeometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+use_collision = true
+radius = 10.5
+height = 0.06
+sides = 32
+material = SubResource("Mat_PlazaCenter")
+
+[node name="TugOfWarRail" type="CSGBox3D" parent="LevelGeometry"]
+transform = Transform3D(0.8762, 0, 0.4819, 0, 1, 0, -0.4819, 0, 0.8762, 0, 0.015, 0)
+size = Vector3(88, 0.03, 2.0)
+material = SubResource("Mat_Track")
+
+[node name="ElevatedPlatform_W" type="CSGBox3D" parent="LevelGeometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 1.0, -7.5)
+use_collision = true
+size = Vector3(10, 2.0, 8)
+material = SubResource("Mat_StonePlatform")
+
+[node name="Ramp_W_South" type="CSGBox3D" parent="LevelGeometry"]
+transform = Transform3D(1, 0, 0, 0, 0.9304, -0.3665, 0, 0.3665, 0.9304, -22, 0.86, -1.1)
+use_collision = true
+size = Vector3(4.2, 0.35, 5.5)
+material = SubResource("Mat_StoneRamp")
+
+[node name="Ramp_W_East" type="CSGBox3D" parent="LevelGeometry"]
+transform = Transform3D(0.9304, 0.3665, 0, -0.3665, 0.9304, 0, 0, 0, 1, -14.6, 0.86, -7.5)
+use_collision = true
+size = Vector3(5.5, 0.35, 3.8)
+material = SubResource("Mat_StoneRamp")
+
+[node name="ElevatedPlatform_E" type="CSGBox3D" parent="LevelGeometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 1.0, 7.5)
+use_collision = true
+size = Vector3(10, 2.0, 8)
+material = SubResource("Mat_StonePlatform")
+
+[node name="Ramp_E_North" type="CSGBox3D" parent="LevelGeometry"]
+transform = Transform3D(1, 0, 0, 0, 0.9304, 0.3665, 0, -0.3665, 0.9304, 22, 0.86, 1.1)
+use_collision = true
+size = Vector3(4.2, 0.35, 5.5)
+material = SubResource("Mat_StoneRamp")
+
+[node name="Ramp_E_West" type="CSGBox3D" parent="LevelGeometry"]
+transform = Transform3D(0.9304, -0.3665, 0, 0.3665, 0.9304, 0, 0, 0, 1, 14.6, 0.86, 7.5)
+use_collision = true
+size = Vector3(5.5, 0.35, 3.8)
+material = SubResource("Mat_StoneRamp")
+
+[node name="ElevatedTerrace_N" type="CSGBox3D" parent="LevelGeometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, -24)
+use_collision = true
+size = Vector3(14, 1.5, 6)
+material = SubResource("Mat_StonePlatform")
+
+[node name="Ramp_Terrace_N" type="CSGBox3D" parent="LevelGeometry"]
+transform = Transform3D(1, 0, 0, 0, 0.9483, -0.3173, 0, 0.3173, 0.9483, 0, 0.62, -18.8)
+use_collision = true
+size = Vector3(4.6, 0.30, 4.9)
+material = SubResource("Mat_StoneRamp")
+
+[node name="ElevatedTerrace_S" type="CSGBox3D" parent="LevelGeometry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 24)
+use_collision = true
+size = Vector3(14, 1.5, 6)
+material = SubResource("Mat_StonePlatform")
+
+[node name="Ramp_Terrace_S" type="CSGBox3D" parent="LevelGeometry"]
+transform = Transform3D(1, 0, 0, 0, 0.9483, 0.3173, 0, -0.3173, 0.9483, 0, 0.62, 18.8)
+use_collision = true
+size = Vector3(4.6, 0.30, 4.9)
+material = SubResource("Mat_StoneRamp")
+
+[node name="PerimeterBounds" type="StaticBody3D" parent="LevelGeometry"]
+
+[node name="Col_North" type="CollisionShape3D" parent="LevelGeometry/PerimeterBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, -32.5)
+shape = SubResource("WallNS_Shape")
+
+[node name="Col_South" type="CollisionShape3D" parent="LevelGeometry/PerimeterBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 32.5)
+shape = SubResource("WallNS_Shape")
+
+[node name="Col_West" type="CollisionShape3D" parent="LevelGeometry/PerimeterBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -50.5, 4, 0)
+shape = SubResource("WallEW_Shape")
+
+[node name="Col_East" type="CollisionShape3D" parent="LevelGeometry/PerimeterBounds"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.5, 4, 0)
+shape = SubResource("WallEW_Shape")
+
+[node name="Bases" type="Node3D" parent="."]
+
+[node name="Base_Pastorcitos" type="Node3D" parent="Bases"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40, 0, 22)
+
+[node name="BaseFloor_Blue" type="CSGBox3D" parent="Bases/Base_Pastorcitos"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+use_collision = true
+size = Vector3(18, 0.2, 16)
+material = SubResource("Mat_BaseBlue")
+
+[node name="BaseGoalZone_Blue" type="Area3D" parent="Bases/Base_Pastorcitos"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Bases/Base_Pastorcitos/BaseGoalZone_Blue"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
+shape = SubResource("GoalZoneShape")
+
+[node name="SpawnPoint_Blue" type="Marker3D" parent="Bases/Base_Pastorcitos"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.0, 0.3, -3.0)
+
+[node name="SpawnPoint_Blue_P3_Future" type="Marker3D" parent="Bases/Base_Pastorcitos"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.0, 0.3, 2.0)
+
+[node name="Base_Diablitos" type="Node3D" parent="Bases"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, -22)
+
+[node name="BaseFloor_Red" type="CSGBox3D" parent="Bases/Base_Diablitos"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+use_collision = true
+size = Vector3(18, 0.2, 16)
+material = SubResource("Mat_BaseRed")
+
+[node name="BaseGoalZone_Red" type="Area3D" parent="Bases/Base_Diablitos"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Bases/Base_Diablitos/BaseGoalZone_Red"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
+shape = SubResource("GoalZoneShape")
+
+[node name="SpawnPoint_Red" type="Marker3D" parent="Bases/Base_Diablitos"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.0, 0.3, 3.0)
+
+[node name="SpawnPoint_Red_P4_Future" type="Marker3D" parent="Bases/Base_Diablitos"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.0, 0.3, -2.0)
+
+[node name="FuturePlayerSpawns" type="Node3D" parent="Bases"]
+
+[node name="SpawnPoint_NW_FutureP3" type="Marker3D" parent="Bases/FuturePlayerSpawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38, 0.3, -22)
+
+[node name="SpawnPoint_SE_FutureP4" type="Marker3D" parent="Bases/FuturePlayerSpawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 0.3, 22)
+
+[node name="Spawners" type="Node3D" parent="."]
+
+[node name="CandySpawners" type="Node3D" parent="Spawners"]
+
+[node name="CandySpawn_01_PlatW" type="Marker3D" parent="Spawners/CandySpawners"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 2.5, -7.5)
+
+[node name="SpawnPad" type="CSGCylinder3D" parent="Spawners/CandySpawners/CandySpawn_01_PlatW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.45, 0)
+radius = 0.8
+height = 0.08
+material = SubResource("Mat_SpawnPad")
+
+[node name="CandySpawn_02_PlatE" type="Marker3D" parent="Spawners/CandySpawners"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 2.5, 7.5)
+
+[node name="SpawnPad" type="CSGCylinder3D" parent="Spawners/CandySpawners/CandySpawn_02_PlatE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.45, 0)
+radius = 0.8
+height = 0.08
+material = SubResource("Mat_SpawnPad")
+
+[node name="CandySpawn_03_TerraceN" type="Marker3D" parent="Spawners/CandySpawners"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.0, -24)
+
+[node name="SpawnPad" type="CSGCylinder3D" parent="Spawners/CandySpawners/CandySpawn_03_TerraceN"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.45, 0)
+radius = 0.8
+height = 0.08
+material = SubResource("Mat_SpawnPad")
+
+[node name="CandySpawn_04_TerraceS" type="Marker3D" parent="Spawners/CandySpawners"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.0, 24)
+
+[node name="SpawnPad" type="CSGCylinder3D" parent="Spawners/CandySpawners/CandySpawn_04_TerraceS"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.45, 0)
+radius = 0.8
+height = 0.08
+material = SubResource("Mat_SpawnPad")
+
+[node name="CandySpawn_05_FountainNW" type="Marker3D" parent="Spawners/CandySpawners"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33, 0.6, -10)
+
+[node name="CandySpawn_06_FountainSE" type="Marker3D" parent="Spawners/CandySpawners"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 0.6, 10)
+
+[node name="CandySpawn_07_WestLane" type="Marker3D" parent="Spawners/CandySpawners"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 0.6, 4)
+
+[node name="CandySpawn_08_EastLane" type="Marker3D" parent="Spawners/CandySpawners"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0.6, -4)
+
+[node name="CandySpawn_09_NorthPlaza" type="Marker3D" parent="Spawners/CandySpawners"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0.6, -17)
+
+[node name="CandySpawn_10_SouthPlaza" type="Marker3D" parent="Spawners/CandySpawners"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0.6, 17)
+
+[node name="CandySpawn_11_NearBlue" type="Marker3D" parent="Spawners/CandySpawners"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 0.6, 18)
+
+[node name="CandySpawn_12_NearRed" type="Marker3D" parent="Spawners/CandySpawners"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0.6, -18)
+
+[node name="CandySpawn_13_CornerNW" type="Marker3D" parent="Spawners/CandySpawners"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40, 0.6, -18)
+
+[node name="CandySpawn_14_CornerSE" type="Marker3D" parent="Spawners/CandySpawners"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0.6, 18)
+
+[node name="ObstacleSpawners" type="Node3D" parent="Spawners"]
+
+[node name="ObstacleSpawn_NW" type="Node3D" parent="Spawners/ObstacleSpawners"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 0.9, -18)
+
+[node name="PatrolHazard" type="AnimatableBody3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NW"]
+script = ExtResource("5_patrol")
+patrol_offset = Vector3(12, 0, 0)
+patrol_speed = 1.5
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NW/PatrolHazard"]
+shape = SubResource("HazardBodyShape")
+
+[node name="HazardMesh" type="CSGBox3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NW/PatrolHazard"]
+size = Vector3(1.8, 1.7, 1.8)
+material = SubResource("Mat_HazardFallback")
+
+[node name="HazardArea" type="Area3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NW/PatrolHazard"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NW/PatrolHazard/HazardArea"]
+shape = SubResource("HazardAreaShape")
+
+[node name="ObstacleSpawn_SE" type="Node3D" parent="Spawners/ObstacleSpawners"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0.9, 18)
+
+[node name="PatrolHazard" type="AnimatableBody3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SE"]
+script = ExtResource("5_patrol")
+patrol_offset = Vector3(-12, 0, 0)
+patrol_speed = 1.5
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SE/PatrolHazard"]
+shape = SubResource("HazardBodyShape")
+
+[node name="HazardMesh" type="CSGBox3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SE/PatrolHazard"]
+size = Vector3(1.8, 1.7, 1.8)
+material = SubResource("Mat_HazardFallback")
+
+[node name="HazardArea" type="Area3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SE/PatrolHazard"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SE/PatrolHazard/HazardArea"]
+shape = SubResource("HazardAreaShape")
+
+[node name="ObstacleSpawn_SW" type="Node3D" parent="Spawners/ObstacleSpawners"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 0.9, 10)
+
+[node name="PatrolHazard" type="AnimatableBody3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SW"]
+script = ExtResource("5_patrol")
+patrol_offset = Vector3(0, 0, 9)
+patrol_speed = 1.4
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SW/PatrolHazard"]
+shape = SubResource("HazardBodyShape")
+
+[node name="HazardMesh" type="CSGBox3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SW/PatrolHazard"]
+size = Vector3(1.8, 1.7, 1.8)
+material = SubResource("Mat_HazardFallback")
+
+[node name="HazardArea" type="Area3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SW/PatrolHazard"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_SW/PatrolHazard/HazardArea"]
+shape = SubResource("HazardAreaShape")
+
+[node name="ObstacleSpawn_NE" type="Node3D" parent="Spawners/ObstacleSpawners"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 0.9, -10)
+
+[node name="PatrolHazard" type="AnimatableBody3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NE"]
+script = ExtResource("5_patrol")
+patrol_offset = Vector3(0, 0, -9)
+patrol_speed = 1.4
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NE/PatrolHazard"]
+shape = SubResource("HazardBodyShape")
+
+[node name="HazardMesh" type="CSGBox3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NE/PatrolHazard"]
+size = Vector3(1.8, 1.7, 1.8)
+material = SubResource("Mat_HazardFallback")
+
+[node name="HazardArea" type="Area3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NE/PatrolHazard"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Spawners/ObstacleSpawners/ObstacleSpawn_NE/PatrolHazard/HazardArea"]
+shape = SubResource("HazardAreaShape")
+
+[node name="Pinata_Objective" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.8, 0)
+script = ExtResource("3_pinata")
+
+[node name="WobblePivot" type="Node3D" parent="Pinata_Objective"]
+
+[node name="PinataFallback" type="CSGBox3D" parent="Pinata_Objective/WobblePivot"]
+size = Vector3(1.5, 1.5, 2.4)
+
+[node name="CandyCatchArea" type="Area3D" parent="Pinata_Objective"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Pinata_Objective/CandyCatchArea"]
+shape = SubResource("PinataCatchShape")
+
+[node name="Players" type="Node3D" parent="."]
+
+[node name="Player_Pastorcito_01" type="CharacterBody3D" parent="Players"]
+transform = Transform3D(0.422618, 0, -0.906308, 0, 1, 0, 0.906308, 0, 0.422618, -37, 0.3, 19)
+script = ExtResource("4_player")
+team = "pastorcitos"
+player_id = 1
+move_speed = 7.5
+sprint_multiplier = 1.4
+crouch_multiplier = 0.52
+ground_accel = 48.0
+ground_decel = 42.0
+air_accel = 22.0
+air_decel = 10.0
+rotation_speed = 12.0
+step_height = 0.36
+coyote_time_max = 0.14
+jump_buffer_max = 0.14
+pastorcito_model_scale = 1.12
+pastorcito_yaw_offset_deg = 180.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Players/Player_Pastorcito_01"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+shape = SubResource("PlayerColShape")
+
+[node name="Player_Diablito_01" type="CharacterBody3D" parent="Players"]
+transform = Transform3D(-0.422618, 0, 0.906308, 0, 1, 0, -0.906308, 0, -0.422618, 37, 0.3, -19)
+script = ExtResource("4_player")
+team = "diablitos"
+player_id = 2
+move_speed = 7.5
+sprint_multiplier = 1.4
+crouch_multiplier = 0.52
+ground_accel = 48.0
+ground_decel = 42.0
+air_accel = 22.0
+air_decel = 10.0
+rotation_speed = 12.0
+step_height = 0.36
+coyote_time_max = 0.14
+jump_buffer_max = 0.14
+pastorcito_model_scale = 1.12
+pastorcito_yaw_offset_deg = 180.0
+ai_enabled = true
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Players/Player_Diablito_01"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+shape = SubResource("PlayerColShape")

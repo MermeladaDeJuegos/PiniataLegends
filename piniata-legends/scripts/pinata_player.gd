@@ -88,10 +88,11 @@ signal candies_dropped(world_pos: Vector3, amount: int)
 func _ready() -> void:
 	add_to_group("players")
 	_apply_safe_export_defaults()
-	floor_snap_length = 0.28
-	floor_max_angle = deg_to_rad(48.0)
+	floor_snap_length = 0.35
+	floor_max_angle = deg_to_rad(52.0)
 	floor_constant_speed = true
 	floor_stop_on_slope = true
+	safe_margin = 0.02
 	_ensure_collision()
 	_rebuild_visual()
 	_facing = Vector3(1.0, 0.0, -0.5).normalized() if team == "pastorcitos" else Vector3(-1.0, 0.0, 0.5).normalized()
@@ -469,6 +470,7 @@ func _physics_process(delta: float) -> void:
 		_coyote_timer = 0.0
 		_jump_buffer_timer = 0.0
 		jumped_this_frame = true
+		_play_sfx("jump")
 
 	# Inercia, aceleración y frenado suave (evita sensación rígida y jitter)
 	var safe_sprint := sprint_multiplier if sprint_multiplier > 0.1 else 1.32
@@ -596,10 +598,17 @@ func _slerp_yaw_toward(dir: Vector3, delta: float, turn_speed: float) -> void:
 	rotation.y = blended.get_euler().y
 
 
-## Permite subir pequeños desniveles o bordes de plataformas (step offset) sin atascarse.
+## Permite subir pequeños escalones verticales sin interferir con rampas inclinadas suaves.
 func _try_step_up(move_dir: Vector3, delta: float) -> void:
+	# Si ya estamos sobre una rampa inclinada, dejar que move_and_slide deslice suavemente
+	if is_on_floor() and get_floor_normal().y < 0.985:
+		return
 	var motion := Vector3(move_dir.x, 0.0, move_dir.z).normalized() * maxf(0.18, Vector2(velocity.x, velocity.z).length() * delta * 1.5)
-	if not test_move(global_transform, motion):
+	var col := KinematicCollision3D.new()
+	if not test_move(global_transform, motion, col):
+		return
+	# Si la superficie chocada es una rampa transitable (normal.y > 0.30), NO aplicar step-up
+	if col.get_normal().y > 0.30:
 		return
 	var raised_transform := global_transform
 	raised_transform.origin.y += step_height
@@ -718,6 +727,7 @@ func try_collect_candy() -> bool:
 		return false
 	carried_candies += 1
 	_update_scale()
+	_play_sfx("pickup")
 	candies_changed.emit(player_id, team, carried_candies)
 	return true
 
@@ -750,6 +760,7 @@ func _throw_candy() -> void:
 	_throw_timer = maxf(throw_cooldown, lock_dur * 0.85)
 	_action_lock_timer = lock_dur
 	play_anim(throw_anim, 0.08, true)
+	_play_sfx("throw")
 
 	_update_scale()
 	candies_changed.emit(player_id, team, carried_candies)
@@ -789,6 +800,7 @@ func _perform_melee() -> void:
 	_melee_timer = melee_cooldown
 	_action_lock_timer = 0.62
 	play_anim("Attack_Staff", 0.08, true)
+	_play_sfx("hit")
 
 	# Si no hay AnimationPlayer (Diablito), conserva la embestida visual simple
 	if _anim_player == null:
@@ -830,6 +842,8 @@ func take_hit(impulse: Vector3, drop_amount: int, is_hazard: bool = false) -> vo
 		return
 
 	var block_mult := 0.30 if _is_blocking else 1.0
+	if _is_blocking:
+		_play_sfx("block")
 	_knockback_vel = impulse * block_mult
 	var up_kick := 2.0 if is_hazard else 3.4
 	velocity.y = maxf(velocity.y, up_kick * block_mult)
@@ -939,8 +953,8 @@ func _compute_ai_controls(delta: float) -> Dictionary:
 	# Esquivar obstáculos móviles (PatrolHazard)
 	desired_dir = _ai_apply_hazard_avoidance(desired_dir)
 
-	# Navegación con raycasts: detectar obstáculos bajos (saltar), altos (rodear) y caídas
-	var nav := _ai_steer_and_detect(desired_dir)
+	# Navegación con raycasts: detectar bajada desde plataformas, obstáculos bajos, altos y caídas
+	var nav := _ai_steer_and_detect(desired_dir, target_pos)
 	cmd["move"] = nav["dir"]
 	cmd["jump"] = bool(nav["jump"])
 
@@ -985,7 +999,7 @@ func _ai_find_nearest_candy() -> Node3D:
 		if delay_val != null and float(delay_val) > 0.0:
 			continue
 		var pos := (node as Node3D).global_position
-		if absf(pos.x) > 39.0 or absf(pos.z) > 21.5:
+		if absf(pos.x) > 49.0 or absf(pos.z) > 31.0:
 			continue
 		var d := global_position.distance_to(pos)
 		if d < best_dist:
@@ -1010,41 +1024,73 @@ func _ai_apply_hazard_avoidance(desired_dir: Vector3) -> Vector3:
 	return steer.normalized() if steer.length_squared() > 0.001 else desired_dir
 
 
-## Evalúa raycasts frontales y de suelo para saltar obstáculos bajos, rodear muros y evitar caídas.
-func _ai_steer_and_detect(desired_dir: Vector3) -> Dictionary:
+## Evalúa raycasts frontales, bajada inteligente desde plataformas y evasión de muros/caídas.
+func _ai_steer_and_detect(desired_dir: Vector3, target_pos: Vector3) -> Dictionary:
 	var space := get_world_3d().direct_space_state
 	if space == null:
 		return {"dir": desired_dir, "jump": false}
 
 	var dir := desired_dir
 	var want_jump := false
+	var on_elevated := global_position.y > 0.65
+	var want_descend := on_elevated and (target_pos.y < global_position.y - 0.55)
 
-	# 1. Comprobar suelo adelante (detección de caídas / borde de abismo)
-	if not _ai_has_safe_ground_ahead(space, dir, 1.45):
-		# Verificar si hay suelo al otro lado para saltar la brecha; si no, buscar ruta segura
-		if _ai_has_safe_ground_ahead(space, dir, 2.75):
+	# 0. Si está arriba de una plataforma y su objetivo está abajo, priorizar bajar por rampa o salto seguro
+	if want_descend:
+		var ramp_dir := _ai_find_platform_descent_dir(space, dir)
+		if ramp_dir.length_squared() > 0.01:
+			dir = ramp_dir
+
+	# 1. Comprobar suelo adelante (permite bajar plataformas <= 2.8m dentro de la arena sin atascarse)
+	if not _ai_has_safe_ground_ahead(space, dir, 1.55, want_descend):
+		if _ai_has_safe_ground_ahead(space, dir, 2.85, want_descend):
 			want_jump = true
 		else:
-			var safe_dir := _ai_find_clear_direction(space, dir)
+			var safe_dir := _ai_find_clear_direction(space, dir, want_descend)
 			if safe_dir.length_squared() > 0.01:
 				dir = safe_dir
 			else:
 				return {"dir": -dir * 0.5, "jump": false}
 
-	# 2. Comprobar obstáculo frontal a altura baja (0.45 m) y alta (1.45 m)
+	# 2. Comprobar obstáculo frontal a altura baja (0.45 m) y alta (1.45 m), ignorando rampas transitables
 	var low_hit := _ai_raycast(space, global_position + Vector3(0.0, 0.45, 0.0), dir, 1.75)
 	if not low_hit.is_empty():
-		var high_hit := _ai_raycast(space, global_position + Vector3(0.0, 1.45, 0.0), dir, 1.85)
-		if high_hit.is_empty():
-			# Obstáculo bajo saltable (escalón, paca, borde de plataforma)
-			want_jump = true
-		else:
-			# Muro u obstáculo alto: rodear por el ángulo libre más cercano
-			var clear_dir := _ai_find_clear_direction(space, dir)
-			if clear_dir.length_squared() > 0.01:
-				dir = clear_dir
+		var hit_normal := low_hit["normal"] as Vector3
+		if hit_normal.y < 0.45:
+			var high_hit := _ai_raycast(space, global_position + Vector3(0.0, 1.45, 0.0), dir, 1.85)
+			if high_hit.is_empty():
+				# Obstáculo bajo saltable (paca, escalón, muro bajo)
+				want_jump = true
+			else:
+				# Muro u obstáculo alto: rodear por el ángulo libre más cercano
+				var clear_dir := _ai_find_clear_direction(space, dir, want_descend)
+				if clear_dir.length_squared() > 0.01:
+					dir = clear_dir
 
 	return {"dir": dir, "jump": want_jump}
+
+
+## Busca alrededor una rampa descendente cuando la IA está arriba de una plataforma y quiere bajar.
+func _ai_find_platform_descent_dir(space: PhysicsDirectSpaceState3D, preferred_dir: Vector3) -> Vector3:
+	var best_dir := Vector3.ZERO
+	var best_score := -INF
+	for i in range(8):
+		var ang := float(i) * (TAU / 8.0)
+		var cand := Vector3(cos(ang), 0.0, sin(ang))
+		var probe := global_position + cand * 2.0 + Vector3(0.0, 0.8, 0.0)
+		var hit := _ai_raycast(space, probe, Vector3.DOWN, 4.0)
+		if hit.is_empty():
+			continue
+		var drop := global_position.y - (hit["position"] as Vector3).y
+		var nrm := hit["normal"] as Vector3
+		# Detectar rampa (pendiente inclinada o descenso gradual entre 0.15 m y 1.35 m)
+		if (nrm.y < 0.98 and drop > 0.08) or (drop >= 0.20 and drop <= 1.35):
+			var align := cand.dot(preferred_dir)
+			var score := align + 1.2
+			if score > best_score:
+				best_score = score
+				best_dir = cand
+	return best_dir
 
 
 ## Lanza un raycast desde origin en dirección dir excluyendo al propio personaje.
@@ -1055,23 +1101,34 @@ func _ai_raycast(space: PhysicsDirectSpaceState3D, origin: Vector3, dir: Vector3
 	return space.intersect_ray(query)
 
 
-## Comprueba si existe suelo seguro a la distancia indicada hacia adelante (evita caídas).
-func _ai_has_safe_ground_ahead(space: PhysicsDirectSpaceState3D, dir: Vector3, forward_dist: float) -> bool:
-	var probe_top := global_position + dir * forward_dist + Vector3(0.0, 0.9, 0.0)
-	var hit := _ai_raycast(space, probe_top, Vector3.DOWN, 3.0)
+## Comprueba si existe suelo seguro a la distancia indicada (evita abismos, permite bajar plataformas).
+func _ai_has_safe_ground_ahead(space: PhysicsDirectSpaceState3D, dir: Vector3, forward_dist: float, allow_platform_drop: bool = false) -> bool:
+	var probe_xy := global_position + dir * forward_dist
+	if absf(probe_xy.x) > 48.0 or absf(probe_xy.z) > 30.0:
+		return false
+	var probe_top := probe_xy + Vector3(0.0, 0.9, 0.0)
+	var hit := _ai_raycast(space, probe_top, Vector3.DOWN, 5.0)
 	if hit.is_empty():
 		return false
 	var hit_y := (hit["position"] as Vector3).y
-	return (global_position.y - hit_y) <= 1.85
+	var max_drop := 2.85 if allow_platform_drop else 2.25
+	return (global_position.y - hit_y) <= max_drop
+
+
+## Reproduce un efecto de sonido a través del autoload AudioManager si está disponible.
+func _play_sfx(sfx_name: String) -> void:
+	var am := get_node_or_null("/root/AudioManager")
+	if am != null and am.has_method("play_sfx"):
+		am.play_sfx(sfx_name)
 
 
 ## Busca la mejor dirección alternativa libre de muros y con suelo seguro probando ángulos laterales.
-func _ai_find_clear_direction(space: PhysicsDirectSpaceState3D, base_dir: Vector3) -> Vector3:
+func _ai_find_clear_direction(space: PhysicsDirectSpaceState3D, base_dir: Vector3, allow_platform_drop: bool = false) -> Vector3:
 	for deg in [40.0, -40.0, 75.0, -75.0, 115.0, -115.0, 160.0]:
 		var cand := base_dir.rotated(Vector3.UP, deg_to_rad(deg)).normalized()
-		if not _ai_has_safe_ground_ahead(space, cand, 1.45):
+		if not _ai_has_safe_ground_ahead(space, cand, 1.55, allow_platform_drop):
 			continue
 		var hit := _ai_raycast(space, global_position + Vector3(0.0, 0.85, 0.0), cand, 2.0)
-		if hit.is_empty():
+		if hit.is_empty() or (hit["normal"] as Vector3).y > 0.45:
 			return cand
 	return Vector3.ZERO

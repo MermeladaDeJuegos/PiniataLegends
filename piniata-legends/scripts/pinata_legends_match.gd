@@ -6,6 +6,7 @@ class_name PinataLegendsMatch
 ## el spawn/respawn de dulces, los jugadores (J1 Pastorcito vs J2 Diablito), y el HUD en pantalla.
 
 const CandyPickupScript := preload("res://scripts/candy_pickup.gd")
+const VictoryFireworksScript := preload("res://scripts/victory_fireworks.gd")
 
 signal score_changed(current_score: float, max_score: float)
 signal match_ended(winner_team: String, message: String)
@@ -68,6 +69,7 @@ var _red_player: Node3D = null
 var _spawn_markers: Array[Marker3D] = []
 var _active_slot_candies: Dictionary = {}
 var _candies_container: Node3D
+var _victory_fireworks: Node3D
 
 var _timer_label: Label
 var _p1_label: Label
@@ -105,11 +107,45 @@ func _ready() -> void:
 		base_goal_red.body_entered.connect(_on_red_goal_entered)
 
 	_connect_players()
+	_enable_default_diablito_ai()
+	_apply_platform_graphics()
 	_setup_cameras()
 	_collect_spawn_markers()
 	_spawn_initial_candies()
 
+	_victory_fireworks = VictoryFireworksScript.new()
+	_victory_fireworks.name = "VictoryFireworks"
+	add_child(_victory_fireworks)
+
+	var am := get_node_or_null("/root/AudioManager")
+	if am != null and am.has_method("play_music"):
+		am.play_music("chase")
+
 	print("Piñata Legends iniciado: ¡Pastorcitos (Azul) vs Diablitos (Rojo)!")
+
+
+## Activa la IA automática del Diablito (J2) al iniciar la partida y actualiza el HUD.
+func _enable_default_diablito_ai() -> void:
+	if _red_player == null:
+		return
+	if _red_player.has_method("set_ai_enabled"):
+		_red_player.set_ai_enabled(true)
+	else:
+		_red_player.set("ai_enabled", true)
+	_update_p2_hud_label(0)
+
+
+## Detecta si se ejecuta en PC (Windows/Linux/macOS, no Web ni móvil) y activa Ambient Occlusion (SSAO).
+func _apply_platform_graphics() -> void:
+	var is_pc := (not OS.has_feature("web")) and (not OS.has_feature("mobile")) and (OS.get_name() in ["Windows", "Linux", "macOS"])
+	var we := get_node_or_null("WorldEnvironment") as WorldEnvironment
+	if we != null and we.environment != null:
+		we.environment.ssao_enabled = is_pc
+		if is_pc:
+			we.environment.ssao_radius = 1.25
+			we.environment.ssao_intensity = 1.65
+			we.environment.ssao_power = 1.5
+			we.environment.ssao_detail = 0.5
 
 
 ## Registra referencias a los jugadores azul y rojo y conecta sus señales de dulces.
@@ -205,6 +241,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				set_camera_mode("cenital")
 			KEY_F5:
 				toggle_p2_ai()
+			KEY_F10:
+				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+				get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 			KEY_V:
 				if is_third_person_active():
 					_recenter_tps_camera()
@@ -527,9 +566,9 @@ func _on_player_candies_dropped(world_pos: Vector3, amount: int) -> void:
 		var candy := CandyPickupScript.new()
 		candy.name = "DroppedCandy"
 		candy.position = Vector3(
-			clampf(world_pos.x + offset.x, -38.0, 38.0),
+			clampf(world_pos.x + offset.x, -47.0, 47.0),
 			maxf(0.5, world_pos.y),
-			clampf(world_pos.z + offset.z, -20.5, 20.5)
+			clampf(world_pos.z + offset.z, -29.0, 29.0)
 		)
 		candy.configure_spawn(-1, 0.65)
 		_candies_container.add_child(candy)
@@ -669,6 +708,8 @@ func _end_match(winner_team: String, winner_message: String) -> void:
 		for child in players_node.get_children():
 			if child.has_method("play_victory") and child.get("team") == winner_team:
 				child.play_victory()
+	if _victory_fireworks != null and _victory_fireworks.has_method("start_show"):
+		_victory_fireworks.start_show()
 	print("FIN DE PARTIDA: ", winner_message)
 	match_ended.emit(winner_team, winner_message)
 
@@ -731,7 +772,7 @@ func _setup_hud() -> void:
 	controls.offset_top = -34.0
 	controls.offset_bottom = -8.0
 	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	controls.text = "J1: WASD | Shift | C | F | Esp | E | Q  •  F1 Azul | F2 Rojo | F3 Iso | F4 Cenital (8/9) | F5 IA J2"
+	controls.text = "J1: WASD | Shift | C | F | Esp | E | Q  •  F1 Azul | F2 Rojo | F3 Iso | F4 Cenital (8/9) | F5 IA J2 | F10 Menú"
 	controls.add_theme_font_size_override("font_size", 14)
 	hud.add_child(controls)
 
