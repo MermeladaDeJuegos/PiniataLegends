@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://d15t56mgcmryp"]
+
+[ext_resource type="Script" uid="uid://dtgf61qlj1fkn" path="res://Dulces/dulce_recolecta.gd" id="1_m01bi"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_fqhb5"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_l7mxk"]
+albedo_color = Color(1, 0, 0, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_m01bi"]
+material = SubResource("StandardMaterial3D_l7mxk")
+
+[node name="DulceRecolecta" type="Node3D" unique_id=1333659672]
+script = ExtResource("1_m01bi")
+
+[node name="Area3D" type="Area3D" parent="." unique_id=1397629873]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Area3D" unique_id=1231223688]
+shape = SubResource("BoxShape3D_fqhb5")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Area3D/CollisionShape3D" unique_id=939098565]
+mesh = SubResource("BoxMesh_m01bi")
+
+[connection signal="body_entered" from="Area3D" to="." method="_on_area_3d_body_entered"]

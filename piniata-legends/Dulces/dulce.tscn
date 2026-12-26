@@ -1,10 +1,13 @@
 [gd_scene format=3 uid="uid://bfny5am0l488l"]
 
+[ext_resource type="Script" uid="uid://c22ttjh0p0vbe" path="res://Dulces/dulce.gd" id="1_3bthr"]
+
 [sub_resource type="BoxShape3D" id="BoxShape3D_vsqdy"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_3bthr"]
 
 [node name="Dulce" type="RigidBody3D" unique_id=1011537454]
+script = ExtResource("1_3bthr")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1066981388]
 transform = Transform3D(0.3, 0, 0, 0, 0.3, 0, 0, 0, 0.3, 0, 0, 0)
