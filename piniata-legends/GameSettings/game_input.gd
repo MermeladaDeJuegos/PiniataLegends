@@ -50,8 +50,12 @@ func _read_raw_move_input(_player_id : int) -> Vector2:
 					if Input.is_key_pressed(KEY_DOWN): y += 1.0
 		
 	var v := Vector2(x, y)
+	
 		
-	return v.normalized() if v.length() > 1.0 else v
+	if v.length() > 1.0: 
+		v = v.normalized() 
+	
+	return v
 
 
 

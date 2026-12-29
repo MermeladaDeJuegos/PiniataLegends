@@ -164,7 +164,7 @@ func _physics_process(delta: float) -> void:
 		_is_blocking = false
 	else:
 		_ai_state = "manual"
-		var raw_input := GameInput._read_raw_move_input(player_id)
+		var raw_input : Vector2 = GameInput._read_raw_move_input(player_id) 
 		input_vec = GameInput._transform_input_to_world(raw_input, is_tps)
 		is_sprinting = GameInput._read_sprint_pressed(player_id) and carried_candies == 0
 		_is_crouching = GameInput._read_crouch_pressed(player_id) and is_on_floor() and carried_candies == 0

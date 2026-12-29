@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://6u8gfdo0sbpf"]
+
+[ext_resource type="Script" uid="uid://b6xblj6pk1lif" path="res://Player/Resortera/trajectory_line.gd" id="1_hl0gv"]
+
+[node name="TrajectoryLine" type="Node3D" unique_id=296393350]
+script = ExtResource("1_hl0gv")
+punto_a = null
+punto_b = null
+altura_arco = null
+segmentos = null
+color_arco = null
+grosor = null
+velocidad_inicial = null
+gravedad = null

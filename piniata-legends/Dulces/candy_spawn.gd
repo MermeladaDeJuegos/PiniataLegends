@@ -16,8 +16,9 @@ func _ready() -> void:
 	#_spawn_candy_at_slot(slot_idx)
 	pass # Replace with function body.
 
-func _process(delta: float) -> void:
-	printt(name,global_position.y)
+func _process(_delta: float) -> void:
+	#printt(name,global_position.y)
+	pass
 
 func _spawn_candy_at_slot(_slot_idx: int) -> void:
 	#if slot_idx < 0 or slot_idx >= _spawn_markers.size():

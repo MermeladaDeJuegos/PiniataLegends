@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://csnhrr0bqt7b2"]
+
+[ext_resource type="Texture2D" uid="uid://dbqjurvuy1yfi" path="res://Assets/Placeholders/crosshair.png" id="1_h8218"]
+
+[node name="Diana" type="Sprite3D" unique_id=970816998]
+cast_shadow = 0
+ignore_occlusion_culling = true
+modulate = Color(1, 0, 0, 1)
+axis = 1
+texture = ExtResource("1_h8218")
