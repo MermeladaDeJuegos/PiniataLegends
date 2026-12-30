@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WwiseDocument Type="WorkUnit" ID="{E4E540A6-F1E0-421A-B40E-ADD5F1E4D475}" SchemaVersion="133">
+	<Events>
+		<WorkUnit Name="Default Work Unit" ID="{E4E540A6-F1E0-421A-B40E-ADD5F1E4D475}" PersistMode="Standalone">
+			<ChildrenList>
+				<Event Name="Play_Music" ID="{840A723D-287D-48B3-861C-ED23888E9809}"/>
+				<Event Name="Stop_Music" ID="{8C66D8C5-8485-4CBD-91DA-480FEA25B67F}"/>
+				<Event Name="Pickup_Item" ID="{7617306B-C470-4CCF-BF08-F6FC0B11CCAF}"/>
+			</ChildrenList>
+		</WorkUnit>
+	</Events>
+</WwiseDocument>

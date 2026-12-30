@@ -20,6 +20,7 @@ config/icon="res://icon.svg"
 GameSettings="*uid://dnuglyg8nhh5p"
 _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 GameInput="*uid://dkc5xypiu1l32"
+WwiseRuntimeManager="*res://addons/Wwise/runtime/wwise_runtime_manager.gd"
 
 [display]
 
