@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://btpdm437ts0p2"]
+
+[ext_resource type="Script" uid="uid://bv5k8k5negub5" path="res://Player/Resortera/arco.gd" id="1_nlejx"]
+
+[node name="Arco" type="MeshInstance3D" unique_id=585973741]
+top_level = true
+cast_shadow = 0
+script = ExtResource("1_nlejx")

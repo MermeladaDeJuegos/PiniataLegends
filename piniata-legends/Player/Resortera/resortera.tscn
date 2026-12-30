@@ -11,14 +11,6 @@ max_charge_time = 4.0
 [node name="TrajectoryLine" parent="." unique_id=1850324465 node_paths=PackedStringArray("punto_de_partida", "punto_de_llegada") instance=ExtResource("2_45ij7")]
 punto_de_partida = NodePath("..")
 punto_de_llegada = NodePath("../Target")
-punto_a = Vector3(0, 1, 0)
-punto_b = Vector3(10, 2, 5)
-altura_arco = 4.0
-segmentos = 60
-color_arco = Color(1, 0.8, 0.2, 1)
-grosor = 0.08
-velocidad_inicial = 12.0
-gravedad = 9.8
 min_force = 1.0
 max_force = 10.0
 
@@ -40,5 +32,7 @@ anchor_right = 1.0
 offset_bottom = 23.0
 grow_horizontal = 2
 text = "999"
+
+[node name="Arco" type="MeshInstance3D" parent="." unique_id=944385106]
 
 [connection signal="fire" from="TrajectoryLine" to="." method="_on_trajectory_line_fire"]
